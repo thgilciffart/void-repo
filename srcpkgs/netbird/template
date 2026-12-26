@@ -1,0 +1,60 @@
+# Template file for 'netbird'
+# After void-linux/void-packages#61274 by oreo639, without the server.
+pkgname=netbird
+version=0.86.0
+revision=1
+archs="x86_64"
+build_style=go
+go_import_path="github.com/netbirdio/netbird"
+go_package="./client"
+go_ldflags="-X github.com/netbirdio/netbird/version.version=${version}"
+hostmakedepends="pkg-config nodejs pnpm"
+makedepends="libwebkitgtk60-devel gtk4-devel"
+short_desc="WireGuard-based overlay network"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="BSD-3-Clause"
+homepage="https://netbird.io/"
+distfiles="https://github.com/netbirdio/netbird/archive/refs/tags/v${version}.tar.gz"
+checksum=85ae6800b03b1229cb1d9e5991f8bf1b47a1d35300b341dbd0ca585ad9b9c6a0
+
+post_build() {
+	# As the project's own release does it: the generator is of the version
+	# the app is linked against, and not installed.
+	local _wails=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)
+	GOBIN="${wrksrc}/.tools" go install "github.com/wailsapp/wails/v3/cmd/wails3@${_wails}"
+	export CI=true pnpm_config_pm_on_fail=ignore
+	cd client/ui
+	"${wrksrc}/.tools/wails3" generate bindings -clean=true -ts
+	(cd frontend && pnpm install --frozen-lockfile && pnpm build)
+	go build -p "$XBPS_MAKEJOBS" -modcacherw -tags production \
+		-ldflags "${go_ldflags} -X main.builtBy=void-repo" -o "${wrksrc}/netbird-ui" .
+}
+
+do_check() {
+	# The tests want root and a network of their own.
+	[ "$("${GOPATH}/bin/client" version)" = "$version" ]
+}
+
+post_install() {
+	mv ${DESTDIR}/usr/bin/{client,netbird}
+	for sh in bash fish zsh; do
+		${DESTDIR}/usr/bin/netbird completion $sh > netbird.$sh
+		vcompletion netbird.$sh $sh netbird
+	done
+	vbin netbird-ui
+	vinstall client/ui/build/linux/netbird.desktop 644 usr/share/applications
+	vinstall client/ui/assets/netbird.png 644 usr/share/icons/hicolor/256x256/apps
+	vlicense LICENSE
+	vsv netbird
+}
+
+netbird-ui_package() {
+	short_desc+=" - desktop app"
+	depends="${sourcepkg}>=${version}_${revision}"
+	pkg_install() {
+		vmove usr/bin/netbird-ui
+		vmove usr/share/applications
+		vmove usr/share/icons
+		vlicense LICENSE
+	}
+}
