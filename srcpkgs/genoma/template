@@ -6,10 +6,13 @@ archs="x86_64"
 build_style=cargo
 make_build_args="--package genoma"
 make_install_args="--path crates/genoma"
+# As the project tests it: the rest draws, on a graphics card.
+make_check_args="--workspace --lib --bins --no-fail-fast"
 hostmakedepends="pkg-config clang"
 makedepends="wayland-devel libxkbcommon-devel pipewire-devel pam-devel
  libarchive-devel libheif-devel gstreamer1-devel gst-plugins-base1-devel"
 depends="vulkan-loader gst-plugins-good1"
+checkdepends="git"
 short_desc="Wayland shell toolkit: a Rust core, interfaces written in Luau"
 maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="GPL-3.0-or-later"
