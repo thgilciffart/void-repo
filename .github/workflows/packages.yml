@@ -39,7 +39,7 @@ jobs:
     if: needs.versions.outputs.wanted == 'yes'
     runs-on: ubuntu-latest
     permissions: { contents: read }
-    strategy: { matrix: { package: [netbird, genoma] } }
+    strategy: { fail-fast: false, matrix: { package: [netbird, genoma] } }
     container:
       image: ghcr.io/void-linux/void-glibc-full
       options: --privileged
