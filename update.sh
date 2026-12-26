@@ -3,10 +3,13 @@
 set -e
 cd "$(dirname "$0")"
 newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$2" ]; }
+ask() { curl -sS ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/$1"; }
 look() { # look PACKAGE OWNER/REPO
 	t=srcpkgs/$1/template
 	now=$(sed -n 's/^version=//p' "$t")
-	new=$(curl -fsS ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/$2/releases/latest" | sed -n 's/^ *"tag_name": *"v\([^"]*\)".*/\1/p')
+	new=$(ask "$2/releases/latest" | sed -n 's/^ *"tag_name": *"v\([^"]*\)".*/\1/p')
+	# Some only tag theirs.
+	[ -n "$new" ] || new=$(ask "$2/tags?per_page=50" | sed -n 's/^ *"name": *"v\([0-9.]*\)".*/\1/p' | sort -V | tail -1)
 	# Only a plain version goes into the template.
 	case $new in ''|*[!0-9.]*) echo "$1: no version in \"$new\"" >&2; return 1;; esac
 	if ! newer "$now" "$new"; then echo "$1: $now is the newest"; return; fi

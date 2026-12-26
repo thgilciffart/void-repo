@@ -1,0 +1,78 @@
+name: Packages
+on:
+  schedule: [{ cron: '23 4 * * *' }]
+  push: { branches: [main], paths: ['srcpkgs/**', void-packages, '*.sh', .github/workflows/packages.yml] }
+  workflow_dispatch:
+concurrency: packages
+permissions: {}
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    outputs:
+      commit: ${{ steps.look.outputs.commit }}
+      tag: ${{ steps.look.outputs.tag }}
+      wanted: ${{ steps.look.outputs.wanted }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: look
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          ./update.sh
+          if ! git diff --quiet; then
+            git config user.name github-actions[bot]
+            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+            git commit -qam "New releases: $(git diff -U0 | sed -n 's/^+version=//p' | paste -sd' ')"
+            git push
+          fi
+          # A release is named after what it is built from, so that one that
+          # failed is tried again the next day.
+          tag=packages-$(git ls-tree HEAD srcpkgs void-packages build.sh | sha256sum | cut -c1-12)
+          { echo "commit=$(git rev-parse HEAD)"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
+          gh release view "$tag" >/dev/null 2>&1 || echo wanted=yes >> "$GITHUB_OUTPUT"
+
+  # Runs other people's build scripts: it is given neither the key nor any
+  # right to this repository.
+  build:
+    needs: versions
+    if: needs.versions.outputs.wanted == 'yes'
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy: { matrix: { package: [netbird, genoma] } }
+    container:
+      image: ghcr.io/void-linux/void-glibc-full
+      options: --privileged
+    steps:
+      - run: |
+          mkdir -p /etc/xbps.d && cp /usr/share/xbps.d/*-repository-*.conf /etc/xbps.d/
+          xbps-install -Syu xbps && xbps-install -yu && xbps-install -y sudo bash curl git tar
+          useradd -G xbuilder -M builder
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '${{ needs.versions.outputs.commit }}', persist-credentials: false }
+      - run: |
+          install -d -o builder /void-packages
+          sudo -u builder env HOME=/tmp "$PWD/build.sh" ${{ matrix.package }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: '${{ matrix.package }}', path: '/void-packages/hostdir/binpkgs/*.xbps', if-no-files-found: error }
+
+  publish:
+    needs: [versions, build]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    container: { image: ghcr.io/void-linux/void-glibc-full }
+    steps:
+      - run: xbps-install -Syu xbps && xbps-install -yu && xbps-install -y github-cli git tar
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '${{ needs.versions.outputs.commit }}', persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: packages, merge-multiple: true }
+      - env: { SIGNING_KEY: '${{ secrets.SIGNING_KEY }}' }
+        run: |
+          umask 077; printf '%s\n' "$SIGNING_KEY" > /tmp/key.pem
+          ./publish.sh packages /tmp/key.pem; rm /tmp/key.pem; ls -l packages
+      # Seen all at once: a draft until every file is there.
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ needs.versions.outputs.tag }}' }
+        run: |
+          gh release create "$TAG" --draft --target ${{ needs.versions.outputs.commit }} --title "$(cd packages; ls *.xbps | sed 's/\.x86_64\.xbps//' | paste -sd' ')" --notes "" packages/*
+          gh release edit "$TAG" --draft=false --latest
