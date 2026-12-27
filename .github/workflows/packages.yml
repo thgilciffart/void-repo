@@ -26,20 +26,31 @@ jobs:
             git commit -qam "New releases: $(git diff -U0 | sed -n 's/^+version=//p' | paste -sd' ')"
             git push
           fi
-          # A release is named after what it is built from, so that one that
-          # failed is tried again the next day.
           tag=packages-$(git ls-tree HEAD srcpkgs void-packages build.sh | sha256sum | cut -c1-12)
           { echo "commit=$(git rev-parse HEAD)"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
           gh release view "$tag" >/dev/null 2>&1 || echo wanted=yes >> "$GITHUB_OUTPUT"
 
-  # Runs other people's build scripts: it is given neither the key nor any
-  # right to this repository.
   build:
     needs: versions
     if: needs.versions.outputs.wanted == 'yes'
     runs-on: ubuntu-latest
     permissions: { contents: read }
-    strategy: { fail-fast: false, matrix: { package: [netbird, genoma] } }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: netbird
+            packages: netbird
+          - name: genoma
+            packages: genoma
+          - name: proton-vpn
+            packages: >-
+              python3-proton-core
+              python3-proton-keyring-linux
+              python3-proton-vpn-api-core
+              proton-vpn-daemon
+              proton-vpn-cli
+              proton-vpn-gtk-app
     container:
       image: ghcr.io/void-linux/void-glibc-full
       options: --privileged
@@ -52,9 +63,9 @@ jobs:
         with: { ref: '${{ needs.versions.outputs.commit }}', persist-credentials: false }
       - run: |
           install -d -o builder /void-packages
-          sudo -u builder env HOME=/tmp "$PWD/build.sh" ${{ matrix.package }}
+          sudo -u builder env HOME=/tmp "$PWD/build.sh" ${{ matrix.packages }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: '${{ matrix.package }}', path: '/void-packages/hostdir/binpkgs/*.xbps', if-no-files-found: error }
+        with: { name: '${{ matrix.name }}', path: '/void-packages/hostdir/binpkgs/*.xbps', if-no-files-found: error }
 
   publish:
     needs: [versions, build]
@@ -71,8 +82,8 @@ jobs:
         run: |
           umask 077; printf '%s\n' "$SIGNING_KEY" > /tmp/key.pem
           ./publish.sh packages /tmp/key.pem; rm /tmp/key.pem; ls -l packages
-      # Seen all at once: a draft until every file is there.
       - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ needs.versions.outputs.tag }}' }
         run: |
-          gh release create "$TAG" --draft --target ${{ needs.versions.outputs.commit }} --title "$(cd packages; ls *.xbps | sed 's/\.x86_64\.xbps//' | paste -sd' ')" --notes "" packages/*
+          notes=$(cd packages && ls *.xbps | sed 's/\.x86_64\.xbps//; s/^/- /')
+          gh release create "$TAG" --draft --target ${{ needs.versions.outputs.commit }} --title "$TAG" --notes "$notes" packages/*
           gh release edit "$TAG" --draft=false --latest

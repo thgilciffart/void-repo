@@ -1,0 +1,38 @@
+# Template file for 'proton-vpn-daemon'
+pkgname=proton-vpn-daemon
+version=0.14.4
+revision=1
+archs="x86_64"
+build_style=python3-pep517
+hostmakedepends="python3-setuptools python3-wheel"
+depends="python3 python3-proton-vpn-api-core>=7.0.0 python3-dbus-fast
+ python3-psutil python3-bcc python3-packaging wireguard-tools dbus"
+short_desc="Proton VPN split tunneling service"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/ProtonVPN/proton-vpn-daemon"
+distfiles="https://github.com/ProtonVPN/proton-vpn-daemon/archive/refs/tags/v${version}.tar.gz"
+checksum=ac38758816f97fc294a53522122fa02cdeff9251536150f48f9e2b2d8650bb1d
+make_check=no
+
+post_patch() {
+	vsed -i '/"systemd-python"/d' setup.py
+	python3 - <<'PY'
+import xml.etree.ElementTree as ET
+
+path = "rpmbuild/SOURCES/dbus.conf"
+tree = ET.parse(path)
+default = tree.find("policy[@context='default']")
+own = default.find("allow[@own='me.proton.vpn.split_tunneling']")
+default.remove(own)
+ET.SubElement(tree.getroot(), "policy", user="root").append(own)
+ET.indent(tree)
+tree.write(path)
+PY
+}
+
+post_install() {
+	vinstall rpmbuild/SOURCES/dbus.conf 644 usr/share/dbus-1/system.d \
+		me.proton.vpn.split_tunneling.conf
+	vsv proton-vpn-daemon
+}

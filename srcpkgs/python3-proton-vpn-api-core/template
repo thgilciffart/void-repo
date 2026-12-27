@@ -1,0 +1,59 @@
+# Template file for 'python3-proton-vpn-api-core'
+pkgname=python3-proton-vpn-api-core
+version=7.0.0
+revision=1
+_protun_version=2.2.1
+archs="x86_64"
+build_style=python3-pep517
+build_helper="rust"
+hostmakedepends="python3-setuptools python3-wheel cargo cargo-auditable pkg-config cmake"
+makedepends="python3-devel rust-std libmnl-devel libnftnl-devel"
+depends="python3 python3-proton-core>=0.5.0 python3-distro python3-sentry
+ python3-cryptography python3-pynacl python3-fido2 python3-packaging
+ python3-dbus-fast python3-gobject python3-cairo python3-Jinja2 NetworkManager
+ NetworkManager-openvpn libnm dbus libmnl libnftnl polkit"
+short_desc="Proton VPN API, NetworkManager plugin and kill switch"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/ProtonVPN/python-proton-vpn-api-core"
+distfiles="https://github.com/ProtonVPN/python-proton-vpn-api-core/archive/refs/tags/v${version}.tar.gz
+ https://github.com/ProtonVPN/protun/archive/refs/tags/v${_protun_version}.tar.gz"
+checksum="0114743a62766c64b3451245cc257930ac561dd54dd1a08e4c9a354be9ca2be0
+ 4bf7eab3255332ffd97e1906a79d048fddb0d1bc40b6caefb899de9106e322cc"
+skip_extraction="v${_protun_version}.tar.gz"
+
+post_extract() {
+	vsrcextract -C dependencies/protun "$skip_extraction"
+}
+
+post_patch() {
+	vsed -i -e '/^SystemdService=/d' \
+		-e 's|^program=.*|program=/usr/libexec/nm-protun-service|' resources/nm-protun.name
+}
+
+pre_build() {
+	CARGO_REGISTRIES_PROTON_INDEX="sparse+https://rust-registry.proton.me/index/" \
+		cargo build --release --locked --bin nm-protun-service \
+		--bin proton-vpn-kill-switch-service --lib \
+		--features 'protun,python,core,local_agent,kill_switch,telemetry'
+	install -Dm755 target/release/libproton_vpn_platform.so proton/vpn/platform.abi3.so
+}
+
+do_check() {
+	test -x target/release/nm-protun-service
+	test -x target/release/proton-vpn-kill-switch-service
+	test -f target/release/libproton_vpn_platform.so
+}
+
+post_install() {
+	vinstall target/release/nm-protun-service 755 usr/libexec
+	vinstall target/release/proton-vpn-kill-switch-service 755 usr/libexec
+	vinstall resources/proton-vpn-disable-kill-switch 755 usr/libexec
+	vinstall resources/nm-protun.name 644 usr/lib/NetworkManager/VPN
+	vinstall resources/nm-protun-service.conf 644 usr/share/dbus-1/system.d
+	vinstall resources/proton-vpn-kill-switch.conf 644 usr/share/dbus-1/system.d \
+		me.proton.vpn.kill_switch.conf
+	vinstall resources/proton-vpn-kill-switch.dbus-service 644 usr/share/dbus-1/system-services \
+		me.proton.vpn.kill_switch.service
+	vinstall resources/me.proton.vpn.kill-switch.disable.policy 644 usr/share/polkit-1/actions
+}

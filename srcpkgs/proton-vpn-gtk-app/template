@@ -1,0 +1,24 @@
+# Template file for 'proton-vpn-gtk-app'
+pkgname=proton-vpn-gtk-app
+version=4.22.0
+revision=1
+archs="x86_64"
+build_style=python3-pep517
+hostmakedepends="python3-setuptools python3-wheel gettext"
+depends="python3 python3-proton-core python3-proton-keyring-linux
+ python3-proton-vpn-api-core>=7.0.0 python3-cairo python3-dbus python3-distro
+ python3-gobject python3-packaging python3-requests gtk4 libnotify gdk-pixbuf
+ pango librsvg libnm elogind iproute2"
+short_desc="GTK client for Proton VPN"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/ProtonVPN/proton-vpn-gtk-app"
+distfiles="https://github.com/ProtonVPN/proton-vpn-gtk-app/archive/refs/tags/v${version}.tar.gz"
+checksum=4c6dac41b588b7fdac43178c30b087e573beac2e9e3dd063de53e774c004d78c
+make_check=no
+
+post_install() {
+	vinstall rpmbuild/SOURCES/proton.vpn.app.gtk.desktop 644 usr/share/applications
+	vinstall rpmbuild/SOURCES/proton-vpn-logo.svg 644 usr/share/icons/hicolor/scalable/apps
+	vinstall proton/vpn/app/gtk/assets/icons/proton-vpn-sign.svg 644 usr/share/icons/hicolor/scalable/apps
+}

@@ -1,0 +1,17 @@
+# Template file for 'proton-vpn-cli'
+pkgname=proton-vpn-cli
+version=1.2.0
+revision=1
+archs="x86_64"
+build_style=python3-pep517
+hostmakedepends="python3-setuptools python3-wheel"
+depends="python3 python3-proton-core python3-proton-keyring-linux
+ python3-proton-vpn-api-core>=7.0.0 python3-click python3-dbus-fast
+ python3-packaging python3-sentry python3-tabulate"
+short_desc="Command-line client for Proton VPN"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/ProtonVPN/proton-vpn-cli"
+distfiles="https://github.com/ProtonVPN/proton-vpn-cli/archive/refs/tags/v${version}.tar.gz"
+checksum=b2f53f581573b6e7315be6d7ff78fccd592575d4bb6bf14b4260628fcb5cac52
+make_check=no
