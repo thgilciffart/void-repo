@@ -1,7 +1,7 @@
 # Template file for 'proton-vpn-gtk-app'
 pkgname=proton-vpn-gtk-app
 version=4.22.0
-revision=1
+revision=2
 archs="x86_64"
 build_style=python3-pep517
 hostmakedepends="python3-setuptools python3-wheel gettext"
@@ -18,7 +18,11 @@ checksum=4c6dac41b588b7fdac43178c30b087e573beac2e9e3dd063de53e774c004d78c
 make_check=no
 
 post_install() {
+	vsed -i 's|^import sys$|import os\nimport sys\nos.environ.setdefault("PROTON_VPN_FEATURE_FLAG_ProTunV1", "1")|' \
+		"${DESTDIR}/usr/bin/protonvpn-app"
 	vinstall rpmbuild/SOURCES/proton.vpn.app.gtk.desktop 644 usr/share/applications
+	vsed -i 's|^Exec=protonvpn-app$|Exec=env PROTON_VPN_FEATURE_FLAG_ProTunV1=1 protonvpn-app|' \
+		"${DESTDIR}/usr/share/applications/proton.vpn.app.gtk.desktop"
 	vinstall rpmbuild/SOURCES/proton-vpn-logo.svg 644 usr/share/icons/hicolor/scalable/apps
 	vinstall proton/vpn/app/gtk/assets/icons/proton-vpn-sign.svg 644 usr/share/icons/hicolor/scalable/apps
 }
