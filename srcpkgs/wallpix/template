@@ -1,6 +1,6 @@
 # Template file for 'wallpix'
 pkgname=wallpix
-version=0.2.0
+version=0.2.1
 revision=1
 archs="x86_64"
 build_style=cargo
@@ -11,7 +11,7 @@ maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="MIT"
 homepage="https://github.com/thgilciffart2/wallpix"
 distfiles="https://github.com/thgilciffart2/wallpix/archive/refs/tags/v${version}.tar.gz"
-checksum=4d4ab67734e4bc1a9b1a6f226c71b1d1d0ff353d01afb94d57c8212a803ff4b0
+checksum=188eb458b849db302204ef2205bf7fa41dc4151c56a0e17f414b03ffa749a437
 
 post_install() {
 	vlicense LICENSE
