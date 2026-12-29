@@ -30,9 +30,8 @@ post_extract() {
 
 do_build() {
 	cd "$wrksrc/ly"
-	"$wrksrc/zig/zig" build \
+	ZIG_GLOBAL_CACHE_DIR="$wrksrc/.zig-cache" "$wrksrc/zig/zig" build \
 		--system "$wrksrc/zig-pkg" \
-		--global-cache-dir "$wrksrc/.zig-cache" \
 		-Doptimize=ReleaseSafe \
 		-Dcpu=baseline \
 		-Dinit_system=runit \
@@ -46,9 +45,8 @@ do_check() {
 
 do_install() {
 	cd "$wrksrc/ly"
-	"$wrksrc/zig/zig" build installexe \
+	ZIG_GLOBAL_CACHE_DIR="$wrksrc/.zig-cache" "$wrksrc/zig/zig" build installexe \
 		--system "$wrksrc/zig-pkg" \
-		--global-cache-dir "$wrksrc/.zig-cache" \
 		-Doptimize=ReleaseSafe \
 		-Dcpu=baseline \
 		-Dinit_system=runit \
