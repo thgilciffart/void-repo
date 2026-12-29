@@ -1,0 +1,14 @@
+name: Test Blacksmith
+on:
+  workflow_dispatch:
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 2
+    steps:
+      - run: |
+          uname -a
+          nproc
+          lscpu | grep -E 'Model name|CPU\(s\):' || true
