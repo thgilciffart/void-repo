@@ -1,54 +1,37 @@
 # void-repo
 
-Unsigned-upstream x86_64 glibc Void Linux packages built with `xbps-src`, signed, and published to GitHub Releases.
+Signed x86_64 (glibc) Void Linux packages built daily from upstream releases via `xbps-src`.
 
-| Package | Description |
-|---|---|
-| `netbird` | NetBird WireGuard overlay client + runit service |
-| `netbird-ui` | NetBird desktop app |
-| `genoma` | Genoma Wayland shell toolkit |
-| `proton-vpn-gtk-app` | Official Proton VPN GTK4 client (native Stealth via ProTun) |
-| `proton-vpn-cli` | Official Proton VPN CLI |
-| `python3-proton-vpn-api-core` | Proton VPN core library + `nm-protun-service` NetworkManager plugin |
-| `python3-proton-core` | Proton API client library |
-| `python3-proton-keyring-linux` | Proton Linux keyring backend |
-| `proton-vpn-daemon` | Optional eBPF split-tunneling daemon + runit service |
+## Packages
 
-Proton VPN templates are maintained in [proton-vpn-void](https://github.com/thgilciffart/proton-vpn-void).
+- `netbird`, `netbird-ui` - NetBird client, runit service, and GUI
+- `genoma` - Genoma Wayland shell
+- `proton-vpn-gtk-app`, `proton-vpn-cli`, `proton-vpn-daemon` - Proton VPN with native Stealth (ProTun). Templates live in [proton-vpn-void](https://github.com/thgilciffart2/proton-vpn-void).
 
-## Setup
+## Usage
+
+Add the repo:
 
 ```sh
-echo 'repository=https://github.com/thgilciffart/void-repo/releases/latest/download' | sudo tee /etc/xbps.d/20-void-repo.conf
+echo 'repository=https://github.com/thgilciffart2/void-repo/releases/latest/download' | sudo tee /etc/xbps.d/20-void-repo.conf
 ```
 
-Signing key fingerprint: `83:88:16:d5:0e:20:88:bd:23:d1:56:8b:68:76:3b:cb`.
+Key fingerprint: `83:88:16:d5:0e:20:88:bd:23:d1:56:8b:68:76:3b:cb`
 
-### NetBird
+Install what you need:
 
 ```sh
+# NetBird
 sudo xbps-install -S netbird netbird-ui
 sudo ln -s /etc/sv/netbird /var/service/
-```
 
-### Proton VPN (with Stealth)
-
-```sh
+# Proton VPN (Stealth is enabled by default)
 sudo xbps-install -S proton-vpn-gtk-app proton-vpn-cli
 sudo ln -s /etc/sv/elogind /var/service/
 sudo sv restart NetworkManager
+
+# Genoma
+sudo xbps-install -S genoma
 ```
 
-To expose the Stealth (`protun-tls`) protocol toggle independently of Proton's staged feature rollout:
-
-```sh
-PROTON_VPN_FEATURE_FLAG_ProTunV1=1 protonvpn-app
-```
-
-`proton-vpn-daemon` is optional (application split tunneling only; Stealth works without it).
-
-## Layout
-
-- `srcpkgs/`: `xbps-src` templates
-- `void-packages`: pinned `void-linux/void-packages` commit
-- `build.sh`, `update.sh`, `publish.sh`: build, version bump, sign/index
+`proton-vpn-daemon` is only needed for app split tunneling (`sudo ln -s /etc/sv/proton-vpn-daemon /var/service/`).
