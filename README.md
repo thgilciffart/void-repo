@@ -6,6 +6,7 @@ Signed x86_64 (glibc) Void Linux packages built daily from upstream releases via
 
 - `netbird`, `netbird-ui` - NetBird client, runit service, and GUI
 - `genoma` - Genoma Wayland shell
+- `wallpix` - Colour-managed Wayland wallpaper daemon and crop renderer
 - `ly` - Ly TUI display manager + runit service
 - `helium-loft` - Helium browser fork with spaces and vertical sidebar
 - `bitwarden` - Bitwarden desktop password manager (OSS build)
@@ -34,8 +35,8 @@ sudo xbps-install -S proton-vpn-gtk-app proton-vpn-cli
 sudo ln -s /etc/sv/elogind /var/service/
 sudo sv restart NetworkManager
 
-# Genoma
-sudo xbps-install -S genoma
+# Genoma + wallpix
+sudo xbps-install -S genoma wallpix
 
 # Ly display manager
 sudo xbps-install -S ly

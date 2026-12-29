@@ -1,0 +1,20 @@
+# Template file for 'wallpix'
+pkgname=wallpix
+version=0.1.0
+revision=1
+archs="x86_64"
+build_style=cargo
+make_check_args="--lib"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libheif-devel lcms2-devel"
+short_desc="Colour-managed Wayland wallpaper daemon and crop renderer"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="MIT"
+homepage="https://github.com/thgilciffart2/wallpix"
+distfiles="https://github.com/thgilciffart2/wallpix/archive/refs/tags/v${version}.tar.gz"
+checksum=c4466f24e7c3057a27fe610815ba7e66ac5dbf197c93f5e1f1b9744553bcadec
+
+post_install() {
+	vlicense LICENSE
+	vdoc README.md
+}

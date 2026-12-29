@@ -129,6 +129,7 @@ look_maple_mono() {
 changed=
 look netbird netbirdio/netbird
 look genoma AkusenArcade/Genoma
+look wallpix thgilciffart2/wallpix
 look_ly
 look_helium_loft
 look_bitwarden

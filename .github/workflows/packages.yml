@@ -35,6 +35,7 @@ jobs:
             cat <<'EOF'
           netbird|netbird
           genoma|genoma
+          wallpix|wallpix
           ly|ly
           helium-loft|helium-loft
           bitwarden|bitwarden
