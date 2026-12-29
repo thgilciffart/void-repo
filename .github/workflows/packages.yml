@@ -43,6 +43,8 @@ jobs:
             packages: netbird
           - name: genoma
             packages: genoma
+          - name: ly
+            packages: ly
           - name: proton-vpn
             packages: >-
               python3-proton-core

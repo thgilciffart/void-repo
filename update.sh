@@ -49,9 +49,34 @@ look_proton_api_core() {
 	echo "python3-proton-vpn-api-core: $now -> $new (protun $pver)"; changed=1
 }
 
+look_ly() {
+	t=srcpkgs/ly/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(curl -sS "https://codeberg.org/api/v1/repos/fairyglade/ly/releases?limit=10" \
+		| tr ',' '\n' | sed -n 's/.*"tag_name":"v\([0-9.]*\)".*/\1/p' | sort -V | tail -1)
+	case $new in ''|*[!0-9.]*) echo "ly: no version in \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "ly: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/source.tar.gz "https://codeberg.org/fairyglade/ly/archive/v$new.tar.gz"
+	sum1=$(sha256sum /tmp/source.tar.gz | cut -d' ' -f1); rm -f /tmp/source.tar.gz
+	curl -fsSL -o /tmp/vendor.tar.zst "https://codeberg.org/fairyglade/ly/releases/download/v$new/vendor.tar.zst"
+	sum2=$(sha256sum /tmp/vendor.tar.zst | cut -d' ' -f1); rm -f /tmp/vendor.tar.zst
+	zsum=$(awk '/^checksum="/{f=1;next} f{c++; if(c==2){gsub(/"/,"",$1); print $1; exit}}' "$t")
+	awk -v v="$new" -v s1="$sum1" -v s2="$sum2" -v s3="$zsum" '
+		/^version=/ { print "version=" v; next }
+		/^revision=/ { print "revision=1"; next }
+		/^checksum="/ { print "checksum=\"" s1; skip=2; next }
+		skip == 2 { print " " s2; skip=1; next }
+		skip == 1 { print " " s3 "\""; skip=0; next }
+		{ print }
+	' "$t" > "$t.tmp" && mv "$t.tmp" "$t"
+	echo "ly: $now -> $new"; changed=1
+}
+
 changed=
 look netbird netbirdio/netbird
 look genoma AkusenArcade/Genoma
+look_ly
 look python3-proton-core ProtonVPN/python-proton-core
 look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
 look_proton_api_core

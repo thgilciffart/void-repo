@@ -1,0 +1,62 @@
+# Template file for 'ly'
+pkgname=ly
+version=1.5.1
+revision=1
+_zig_version=0.17.0
+archs="x86_64"
+create_wrksrc=yes
+hostmakedepends="pkg-config zstd tar xz"
+makedepends="pam-devel libxcb-devel"
+short_desc="TUI display manager"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="WTFPL"
+homepage="https://codeberg.org/fairyglade/ly"
+distfiles="https://codeberg.org/fairyglade/ly/archive/v${version}.tar.gz>ly-v${version}.tar.gz
+ https://codeberg.org/fairyglade/ly/releases/download/v${version}/vendor.tar.zst>ly-vendor-${version}.tar.zst
+ https://ziglang.org/download/${_zig_version}/zig-x86_64-linux-${_zig_version}.tar.xz"
+checksum="b94519a010da8ee395a588e3ec855eb7129d2317bbe9c40b8d7ff4aebd9af3a1
+ 2173d97c2c1764e7a0657ce6d049823b6dd46ea6a3dea249bf924b63e713a2c3
+ 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026"
+skip_extraction="ly-v${version}.tar.gz ly-vendor-${version}.tar.zst zig-x86_64-linux-${_zig_version}.tar.xz"
+conf_files="/etc/ly/config.ini /etc/ly/setup.sh /etc/ly/startup.sh
+ /etc/pam.d/ly /etc/pam.d/ly-autologin /etc/sv/ly/conf"
+
+post_extract() {
+	vsrcextract -C "$wrksrc" "ly-v${version}.tar.gz"
+	tar --zstd -xf "${XBPS_SRCDISTDIR}/${pkgname}-${version}/ly-vendor-${version}.tar.zst" -C "$wrksrc"
+	vsrcextract -C "$wrksrc" "zig-x86_64-linux-${_zig_version}.tar.xz"
+}
+
+do_build() {
+	cd "$wrksrc/ly"
+	local zig="$wrksrc/zig-x86_64-linux-${_zig_version}/zig"
+	"$zig" build \
+		--system "$wrksrc/zig-pkg" \
+		--global-cache-dir "$wrksrc/.zig-cache" \
+		-Doptimize=ReleaseSafe \
+		-Dcpu=baseline \
+		-Dinit_system=runit \
+		-Dconfig_directory=/etc \
+		-Dprefix_directory=/usr
+}
+
+do_check() {
+	test -x "$wrksrc/ly/zig-out/bin/ly"
+}
+
+do_install() {
+	cd "$wrksrc/ly"
+	local zig="$wrksrc/zig-x86_64-linux-${_zig_version}/zig"
+	"$zig" build installexe \
+		--system "$wrksrc/zig-pkg" \
+		--global-cache-dir "$wrksrc/.zig-cache" \
+		-Doptimize=ReleaseSafe \
+		-Dcpu=baseline \
+		-Dinit_system=runit \
+		-Ddest_directory="$DESTDIR" \
+		-Dconfig_directory=/etc \
+		-Dprefix_directory=/usr
+	vsed -i 's|^exec "\$@"$|if [ "$XDG_SESSION_TYPE" = "wayland" ] \&\& [ -z "$DBUS_SESSION_BUS_ADDRESS" ] \&\& command -v dbus-run-session >/dev/null 2>\&1; then\n    exec dbus-run-session "$@"\nfi\nexec "$@"|' \
+		"${DESTDIR}/etc/ly/setup.sh"
+	vlicense license.md
+}
