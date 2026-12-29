@@ -5,6 +5,7 @@ revision=1
 _zig_version=0.17.0
 archs="x86_64"
 create_wrksrc=yes
+nopie=yes
 hostmakedepends="pkg-config zstd tar xz"
 makedepends="pam-devel libxcb-devel"
 short_desc="TUI display manager"
