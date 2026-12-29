@@ -1,0 +1,33 @@
+# Template file for 'helium-loft'
+pkgname=helium-loft
+version=0.23.4.1
+revision=5
+archs="x86_64"
+wrksrc="helium-loft-${version}-x86_64_linux"
+depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
+ libcups libdrm libnotify libpulseaudio libva libXScrnSaver mesa nss xdg-utils"
+short_desc="Helium browser fork with spaces, themes, and a vertical sidebar"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-only"
+homepage="https://github.com/chefpenguino/helium-loft"
+distfiles="https://github.com/chefpenguino/helium-loft/releases/download/${version}-${revision}/helium-loft-${version}-x86_64_linux.tar.xz>helium-loft-${version}-${revision}.tar.xz"
+checksum=a358e494008129d9e752f2c8204c9f2f45ab149884fa076f2c18238eb6b4eb05
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vmkdir opt/helium-browser-bin
+	vcopy . opt/helium-browser-bin
+	vmkdir usr/bin
+	ln -s /opt/helium-browser-bin/helium-wrapper "${DESTDIR}/usr/bin/helium-browser"
+	vmkdir usr/share/applications
+	sed -E 's/^(Exec|Icon)=helium/&-browser/' helium.desktop \
+		> "${DESTDIR}/usr/share/applications/helium.desktop"
+	chmod 644 "${DESTDIR}/usr/share/applications/helium.desktop"
+	vinstall product_logo_256.png 644 usr/share/icons/hicolor/256x256/apps helium-browser.png
+	rm -f "${DESTDIR}"/opt/helium-browser-bin/apparmor.cfg \
+		"${DESTDIR}"/opt/helium-browser-bin/chromedriver \
+		"${DESTDIR}"/opt/helium-browser-bin/helium.desktop
+}

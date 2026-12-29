@@ -14,6 +14,8 @@ jobs:
       commit: ${{ steps.look.outputs.commit }}
       tag: ${{ steps.look.outputs.tag }}
       wanted: ${{ steps.look.outputs.wanted }}
+      matrix: ${{ steps.look.outputs.matrix }}
+      manifest: ${{ steps.look.outputs.manifest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: look
@@ -26,9 +28,49 @@ jobs:
             git commit -qam "New releases: $(git diff -U0 | sed -n 's/^+version=//p' | paste -sd' ')"
             git push
           fi
-          tag=packages-$(git ls-tree HEAD srcpkgs void-packages build.sh | sha256sum | cut -c1-12)
-          { echo "commit=$(git rev-parse HEAD)"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
-          gh release view "$tag" >/dev/null 2>&1 || echo wanted=yes >> "$GITHUB_OUTPUT"
+
+          gh release download --pattern manifest.txt -O /tmp/prev-manifest.txt 2>/dev/null || : > /tmp/prev-manifest.txt
+
+          groups() {
+            cat <<'EOF'
+          netbird|netbird
+          genoma|genoma
+          ly|ly
+          helium-loft|helium-loft
+          bitwarden|bitwarden
+          proton-vpn|python3-proton-core python3-proton-keyring-linux python3-proton-vpn-api-core proton-vpn-daemon proton-vpn-cli proton-vpn-gtk-app
+          EOF
+          }
+
+          : > /tmp/new-manifest.txt
+          matrix='['
+          sep=''
+          while IFS='|' read -r name pkgs; do
+            paths='build.sh'
+            for p in $pkgs; do paths="$paths srcpkgs/$p"; done
+            h=$(git ls-tree -r HEAD $paths | sha256sum | cut -c1-12)
+            printf '%s %s\n' "$name" "$h" >> /tmp/new-manifest.txt
+            prev=$(awk -v k="$name" '$1 == k { print $2; exit }' /tmp/prev-manifest.txt)
+            if [ "$h" != "$prev" ]; then
+              matrix="${matrix}${sep}{\"name\":\"${name}\",\"packages\":\"${pkgs}\"}"
+              sep=','
+            fi
+          done <<EOF
+          $(groups)
+          EOF
+          matrix="${matrix}]"
+
+          tag=packages-$(sha256sum /tmp/new-manifest.txt | cut -c1-12)
+          manifest_b64=$(base64 -w0 /tmp/new-manifest.txt)
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "tag=$tag"
+            echo "matrix=$matrix"
+            echo "manifest=$manifest_b64"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$matrix" != "[]" ] && ! gh release view "$tag" >/dev/null 2>&1; then
+            echo "wanted=yes" >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     needs: versions
@@ -38,21 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: netbird
-            packages: netbird
-          - name: genoma
-            packages: genoma
-          - name: ly
-            packages: ly
-          - name: proton-vpn
-            packages: >-
-              python3-proton-core
-              python3-proton-keyring-linux
-              python3-proton-vpn-api-core
-              proton-vpn-daemon
-              proton-vpn-cli
-              proton-vpn-gtk-app
+        include: ${{ fromJson(needs.versions.outputs.matrix) }}
     container:
       image: ghcr.io/void-linux/void-glibc-full
       options: --privileged
@@ -83,11 +111,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: '${{ needs.versions.outputs.commit }}', persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { path: packages, merge-multiple: true }
-      - env: { SIGNING_KEY: '${{ secrets.SIGNING_KEY }}' }
+        with: { path: built, merge-multiple: true }
+      - env:
+          GH_TOKEN: '${{ github.token }}'
+          GH_REPO: '${{ github.repository }}'
+          SIGNING_KEY: '${{ secrets.SIGNING_KEY }}'
+          MANIFEST: '${{ needs.versions.outputs.manifest }}'
         run: |
+          mkdir -p prev packages
+          gh release download --pattern '*.xbps' -D prev 2>/dev/null || true
+          : > /tmp/rebuilt.txt
+          for f in built/*.xbps; do
+            basename "$f" | sed 's/-[^-]*\.x86_64\.xbps$//' >> /tmp/rebuilt.txt
+          done
+          for old in prev/*.xbps; do
+            [ -f "$old" ] || continue
+            pkg=$(basename "$old" | sed 's/-[^-]*\.x86_64\.xbps$//')
+            grep -qxF "$pkg" /tmp/rebuilt.txt && continue
+            mv "$old" packages/
+          done
+          mv built/*.xbps packages/
           umask 077; printf '%s\n' "$SIGNING_KEY" > /tmp/key.pem
-          ./publish.sh packages /tmp/key.pem; rm /tmp/key.pem; ls -l packages
+          ./publish.sh packages /tmp/key.pem; rm /tmp/key.pem
+          printf '%s' "$MANIFEST" | base64 -d > packages/manifest.txt
+          ls -l packages
       - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ needs.versions.outputs.tag }}' }
         run: |
           notes=$(cd packages && ls *.xbps | sed 's/\.x86_64\.xbps//; s/^/- /')

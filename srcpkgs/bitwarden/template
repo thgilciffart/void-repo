@@ -1,0 +1,27 @@
+# Template file for 'bitwarden'
+pkgname=bitwarden
+version=2026.11.2
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
+ libcups libdrm libnotify libsecret libXScrnSaver libXtst mesa nss xdg-utils"
+short_desc="Open-source password manager desktop client"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-only"
+homepage="https://github.com/bitwarden/clients"
+distfiles="https://github.com/bitwarden/clients/releases/download/desktop-v${version}/oss-Bitwarden-${version}-amd64.deb"
+checksum=5fa48713d33cf6e7f70c278db67a0db05b07b8c46d80220a546841dffb39f519
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy opt /
+	vcopy usr /
+	rm -rf "${DESTDIR}/usr/share/doc/bitwarden"
+	vmkdir usr/bin
+	ln -s /opt/Bitwarden/bitwarden "${DESTDIR}/usr/bin/bitwarden"
+	vlicense opt/Bitwarden/LICENSE.electron.txt
+}

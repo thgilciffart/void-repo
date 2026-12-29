@@ -73,10 +73,47 @@ look_ly() {
 	echo "ly: $now -> $new"; changed=1
 }
 
+look_helium_loft() {
+	t=srcpkgs/helium-loft/template
+	[ -f "$t" ] || return 0
+	now_v=$(sed -n 's/^version=//p' "$t")
+	now_r=$(sed -n 's/^revision=//p' "$t")
+	tag=$(ask "chefpenguino/helium-loft/releases?per_page=10" \
+		| sed -n 's/^ *"tag_name": *"\([0-9][0-9.]*-[0-9]*\)".*/\1/p' | head -1)
+	case $tag in [0-9]*-[0-9]*) ;; *) echo "helium-loft: no tag in \"$tag\"" >&2; return 1;; esac
+	new_v=${tag%-*}
+	new_r=${tag##*-}
+	if ! newer "${now_v}-${now_r}" "${new_v}-${new_r}"; then
+		echo "helium-loft: ${now_v}-${now_r} is the newest"; return
+	fi
+	curl -fsSL -o /tmp/helium.tar.xz \
+		"https://github.com/chefpenguino/helium-loft/releases/download/${tag}/helium-loft-${new_v}-x86_64_linux.tar.xz"
+	sum=$(sha256sum /tmp/helium.tar.xz | cut -d' ' -f1); rm -f /tmp/helium.tar.xz
+	sed -i "s/^version=.*/version=$new_v/; s/^revision=.*/revision=$new_r/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "helium-loft: ${now_v}-${now_r} -> ${new_v}-${new_r}"; changed=1
+}
+
+look_bitwarden() {
+	t=srcpkgs/bitwarden/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(ask "bitwarden/clients/releases?per_page=20" \
+		| sed -n 's/^ *"tag_name": *"desktop-v\([0-9.]*\)".*/\1/p' | sort -V | tail -1)
+	case $new in ''|*[!0-9.]*) echo "bitwarden: no version in \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "bitwarden: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/bw.deb \
+		"https://github.com/bitwarden/clients/releases/download/desktop-v${new}/oss-Bitwarden-${new}-amd64.deb"
+	sum=$(sha256sum /tmp/bw.deb | cut -d' ' -f1); rm -f /tmp/bw.deb
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "bitwarden: $now -> $new"; changed=1
+}
+
 changed=
 look netbird netbirdio/netbird
 look genoma AkusenArcade/Genoma
 look_ly
+look_helium_loft
+look_bitwarden
 look python3-proton-core ProtonVPN/python-proton-core
 look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
 look_proton_api_core
