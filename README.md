@@ -9,6 +9,7 @@ Signed x86_64 (glibc) Void Linux packages built daily from upstream releases via
 - `ly` - Ly TUI display manager + runit service
 - `helium-loft` - Helium browser fork with spaces and vertical sidebar
 - `bitwarden` - Bitwarden desktop password manager (OSS build)
+- `font-maple-mono`, `font-maple-mono-nf` - Maple Mono font (standard + Nerd Font)
 - `proton-vpn-gtk-app`, `proton-vpn-cli`, `proton-vpn-daemon` - Proton VPN with native Stealth (ProTun). Templates live in [proton-vpn-void](https://github.com/thgilciffart2/proton-vpn-void).
 
 ## Usage
@@ -40,8 +41,8 @@ sudo xbps-install -S genoma
 sudo xbps-install -S ly
 sudo ln -s /etc/sv/ly /var/service/
 
-# Helium Loft / Bitwarden
-sudo xbps-install -S helium-loft bitwarden
+# Helium Loft / Bitwarden / Maple Mono
+sudo xbps-install -S helium-loft bitwarden font-maple-mono font-maple-mono-nf
 ```
 
 `proton-vpn-daemon` is only needed for app split tunneling (`sudo ln -s /etc/sv/proton-vpn-daemon /var/service/`).

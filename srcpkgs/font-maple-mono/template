@@ -1,0 +1,41 @@
+# Template file for 'font-maple-mono'
+pkgname=font-maple-mono
+version=7.9
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+hostmakedepends="unzip"
+depends="font-util"
+font_dirs="/usr/share/fonts/TTF"
+short_desc="Open source monospace font with round corner and ligatures"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="OFL-1.1"
+homepage="https://github.com/subframe7536/maple-font"
+distfiles="https://github.com/subframe7536/maple-font/releases/download/v${version}/MapleMono-TTF.zip>MapleMono-TTF-${version}.zip
+ https://github.com/subframe7536/maple-font/releases/download/v${version}/MapleMono-NF.zip>MapleMono-NF-${version}.zip"
+checksum="3a35f8f0669bef3dded9df208cc4526a6f7573210e134816e9084a8981271d75
+ 59098b87c895d871635d37680e88000ae2b2b25b55428195b228ec589e35fb89"
+skip_extraction="MapleMono-TTF-${version}.zip MapleMono-NF-${version}.zip"
+
+do_extract() {
+	mkdir -p ttf nf
+	unzip -q "${XBPS_SRCDISTDIR}/${pkgname}-${version}/MapleMono-TTF-${version}.zip" -d ttf
+	unzip -q "${XBPS_SRCDISTDIR}/${pkgname}-${version}/MapleMono-NF-${version}.zip" -d nf
+}
+
+do_install() {
+	vmkdir usr/share/fonts/TTF
+	vcopy "ttf/*.ttf" usr/share/fonts/TTF
+	vcopy "nf/*.ttf" usr/share/fonts/TTF
+	vlicense ttf/LICENSE.txt
+}
+
+font-maple-mono-nf_package() {
+	short_desc+=" (Nerd Font)"
+	depends="font-util"
+	font_dirs="/usr/share/fonts/TTF"
+	pkg_install() {
+		vmove "usr/share/fonts/TTF/MapleMono-NF-*.ttf"
+		vlicense ttf/LICENSE.txt
+	}
+}

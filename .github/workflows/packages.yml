@@ -38,6 +38,7 @@ jobs:
           ly|ly
           helium-loft|helium-loft
           bitwarden|bitwarden
+          font-maple-mono|font-maple-mono
           proton-vpn|python3-proton-core python3-proton-keyring-linux python3-proton-vpn-api-core proton-vpn-daemon proton-vpn-cli proton-vpn-gtk-app
           EOF
           }
@@ -122,11 +123,11 @@ jobs:
           gh release download --pattern '*.xbps' -D prev 2>/dev/null || true
           : > /tmp/rebuilt.txt
           for f in built/*.xbps; do
-            basename "$f" | sed 's/-[^-]*\.x86_64\.xbps$//' >> /tmp/rebuilt.txt
+            basename "$f" | sed -E 's/-[^-]*\.[^.]+\.xbps$//' >> /tmp/rebuilt.txt
           done
           for old in prev/*.xbps; do
             [ -f "$old" ] || continue
-            pkg=$(basename "$old" | sed 's/-[^-]*\.x86_64\.xbps$//')
+            pkg=$(basename "$old" | sed -E 's/-[^-]*\.[^.]+\.xbps$//')
             grep -qxF "$pkg" /tmp/rebuilt.txt && continue
             mv "$old" packages/
           done

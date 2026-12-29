@@ -108,12 +108,31 @@ look_bitwarden() {
 	echo "bitwarden: $now -> $new"; changed=1
 }
 
+look_maple_mono() {
+	t=srcpkgs/font-maple-mono/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(latest_tag subframe7536/maple-font)
+	if ! newer "$now" "$new"; then echo "font-maple-mono: $now is the newest"; return; fi
+	sum1=$(curl -fsSL "https://github.com/subframe7536/maple-font/releases/download/v${new}/MapleMono-TTF.sha256" | awk '{print $1}')
+	sum2=$(curl -fsSL "https://github.com/subframe7536/maple-font/releases/download/v${new}/MapleMono-NF.sha256" | awk '{print $1}')
+	awk -v v="$new" -v s1="$sum1" -v s2="$sum2" '
+		/^version=/ { print "version=" v; next }
+		/^revision=/ { print "revision=1"; next }
+		/^checksum="/ { print "checksum=\"" s1; skip=1; next }
+		skip { print " " s2 "\""; skip=0; next }
+		{ print }
+	' "$t" > "$t.tmp" && mv "$t.tmp" "$t"
+	echo "font-maple-mono: $now -> $new"; changed=1
+}
+
 changed=
 look netbird netbirdio/netbird
 look genoma AkusenArcade/Genoma
 look_ly
 look_helium_loft
 look_bitwarden
+look_maple_mono
 look python3-proton-core ProtonVPN/python-proton-core
 look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
 look_proton_api_core
