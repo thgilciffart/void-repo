@@ -45,3 +45,7 @@ sudo xbps-install -S helium-loft bitwarden
 ```
 
 `proton-vpn-daemon` is only needed for app split tunneling (`sudo ln -s /etc/sv/proton-vpn-daemon /var/service/`).
+
+## Local-only templates
+
+- `font-sf-pro` - Apple SF Pro fonts (`restricted=yes`, not published to GitHub Releases). Build locally with `xbps-src` and `XBPS_ALLOW_RESTRICTED=yes` in `void-packages/etc/conf`.

@@ -1,0 +1,32 @@
+# Template file for 'font-sf-pro'
+pkgname=font-sf-pro
+version=2026.12
+revision=1
+create_wrksrc=yes
+hostmakedepends="7zip cpio"
+depends="font-util"
+font_dirs="/usr/share/fonts/OTF /usr/share/fonts/TTF"
+short_desc="Apple San Francisco Pro fonts (local build only)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="custom:Apple"
+homepage="https://developer.apple.com/fonts/"
+distfiles="https://devimages-cdn.apple.com/design/resources/download/SF-Pro.dmg"
+checksum=5b916588257c288c3b3c84a913de8d5268a96e9a6a098a1f8d916042874605c6
+skip_extraction="SF-Pro.dmg"
+restricted=yes
+
+do_extract() {
+	7z x -y "${XBPS_SRCDISTDIR}/${pkgname}-${version}/SF-Pro.dmg" SFProFonts.pkg >/dev/null
+	7z x -y SFProFonts.pkg SFProFontsPackage.pkg/Payload Resources/English.lproj/License.rtf >/dev/null
+	7z x -y SFProFontsPackage.pkg/Payload >/dev/null
+	mkdir -p fonts
+	(cd fonts && cpio -idm --quiet < ../Payload~)
+}
+
+do_install() {
+	vmkdir usr/share/fonts/OTF
+	vmkdir usr/share/fonts/TTF
+	vcopy "fonts/Library/Fonts/*.otf" usr/share/fonts/OTF
+	vcopy "fonts/Library/Fonts/*.ttf" usr/share/fonts/TTF
+	vlicense Resources/English.lproj/License.rtf
+}
