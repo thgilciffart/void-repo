@@ -33,28 +33,28 @@ jobs:
 
           groups() {
             cat <<'EOF'
-          netbird|netbird
-          genoma|genoma
-          wallpix|wallpix
-          ly|ly
-          helium-loft|helium-loft
-          bitwarden|bitwarden
-          font-maple-mono|font-maple-mono
-          proton-vpn|python3-proton-core python3-proton-keyring-linux python3-proton-vpn-api-core proton-vpn-daemon proton-vpn-cli proton-vpn-gtk-app
+          netbird|netbird|blacksmith-4vcpu-ubuntu-2404
+          genoma|genoma|blacksmith-4vcpu-ubuntu-2404
+          wallpix|wallpix|blacksmith-4vcpu-ubuntu-2404
+          ly|ly|blacksmith-4vcpu-ubuntu-2404
+          helium-loft|helium-loft|ubuntu-latest
+          bitwarden|bitwarden|ubuntu-latest
+          font-maple-mono|font-maple-mono|ubuntu-latest
+          proton-vpn|python3-proton-core python3-proton-keyring-linux python3-proton-vpn-api-core proton-vpn-daemon proton-vpn-cli proton-vpn-gtk-app|blacksmith-4vcpu-ubuntu-2404
           EOF
           }
 
           : > /tmp/new-manifest.txt
           matrix='['
           sep=''
-          while IFS='|' read -r name pkgs; do
+          while IFS='|' read -r name pkgs runner; do
             paths='build.sh'
             for p in $pkgs; do paths="$paths srcpkgs/$p"; done
             h=$(git ls-tree -r HEAD $paths | sha256sum | cut -c1-12)
             printf '%s %s\n' "$name" "$h" >> /tmp/new-manifest.txt
             prev=$(awk -v k="$name" '$1 == k { print $2; exit }' /tmp/prev-manifest.txt)
             if [ "$h" != "$prev" ]; then
-              matrix="${matrix}${sep}{\"name\":\"${name}\",\"packages\":\"${pkgs}\"}"
+              matrix="${matrix}${sep}{\"name\":\"${name}\",\"packages\":\"${pkgs}\",\"runner\":\"${runner}\"}"
               sep=','
             fi
           done <<EOF
@@ -77,7 +77,7 @@ jobs:
   build:
     needs: versions
     if: needs.versions.outputs.wanted == 'yes'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     permissions: { contents: read }
     strategy:
       fail-fast: false
