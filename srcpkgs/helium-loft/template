@@ -1,7 +1,7 @@
 # Template file for 'helium-loft'
 pkgname=helium-loft
 version=0.23.4.1
-revision=5
+revision=6
 archs="x86_64"
 wrksrc="helium-loft-${version}-x86_64_linux"
 depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
@@ -11,7 +11,7 @@ maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="GPL-3.0-only"
 homepage="https://github.com/chefpenguino/helium-loft"
 distfiles="https://github.com/chefpenguino/helium-loft/releases/download/${version}-${revision}/helium-loft-${version}-x86_64_linux.tar.xz>helium-loft-${version}-${revision}.tar.xz"
-checksum=a358e494008129d9e752f2c8204c9f2f45ab149884fa076f2c18238eb6b4eb05
+checksum=3909c1f702e76f2f09b60f17eeff197610e11909bed6ff8ceff9a3d82d657d57
 noshlibprovides=yes
 noverifyrdeps=yes
 nostrip=yes
