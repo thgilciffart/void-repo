@@ -1,6 +1,6 @@
 # Template file for 'wallpix'
 pkgname=wallpix
-version=0.2.1
+version=0.3.0
 revision=1
 archs="x86_64"
 build_style=cargo
@@ -11,9 +11,14 @@ maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="MIT"
 homepage="https://github.com/thgilciffart2/wallpix"
 distfiles="https://github.com/thgilciffart2/wallpix/archive/refs/tags/v${version}.tar.gz"
-checksum=188eb458b849db302204ef2205bf7fa41dc4151c56a0e17f414b03ffa749a437
+checksum=43f23cbe0491d0e2f62c1d6767b2f5cc062ead1a736e73426ea40a708b6e5b94
 
 post_install() {
 	vlicense LICENSE
 	vdoc README.md
+	vdoc docs/ipc.md
+	for sh in bash zsh fish; do
+		"${DESTDIR}/usr/bin/wallpix" completions "${sh}" > "wallpix.${sh}"
+		vcompletion "wallpix.${sh}" "${sh}"
+	done
 }
