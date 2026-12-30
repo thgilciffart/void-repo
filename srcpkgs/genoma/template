@@ -1,6 +1,6 @@
 # Template file for 'genoma'
 pkgname=genoma
-version=0.1.60
+version=0.1.61
 revision=1
 archs="x86_64"
 build_style=cargo
@@ -19,7 +19,7 @@ maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/AkusenArcade/Genoma"
 distfiles="https://github.com/AkusenArcade/Genoma/archive/refs/tags/v${version}.tar.gz"
-checksum=bdba9e3c21d77d7a98a83268cde4ad75b14c593d49b2345fa07a1c8197710729
+checksum=aba1d8c4301bdde2b76bfd63f89df38327e68047a6c12a0375cb93b2f9e14852
 
 post_install() {
 	vdoc README.md
