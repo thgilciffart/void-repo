@@ -1,35 +1,80 @@
 name: Packages
 on:
-  schedule: [{ cron: '23 4 * * *' }]
-  push: { branches: [main], paths: ['srcpkgs/**', void-packages, '*.sh', .github/workflows/packages.yml] }
+  schedule:
+    - cron: '23 4 * * *'
+  push:
+    branches: [main]
+    paths: ['srcpkgs/**', void-packages, '*.sh', .github/workflows/packages.yml]
   workflow_dispatch:
-concurrency: packages
+    inputs:
+      packages:
+        description: "Groups to force-rebuild (space/comma-separated, or 'all'; empty = auto)"
+        required: false
+        default: ''
+      check_updates:
+        description: 'Check upstream for new releases'
+        type: boolean
+        default: true
+      full_reindex:
+        description: 'Re-index and re-sign all packages from scratch'
+        type: boolean
+        default: false
+
+concurrency:
+  group: packages
+  cancel-in-progress: false
+
 permissions: {}
+
+env:
+  RELEASE_TAG: packages
 
 jobs:
   versions:
     runs-on: ubuntu-latest
-    permissions: { contents: write }
+    permissions:
+      contents: write
     outputs:
       commit: ${{ steps.look.outputs.commit }}
-      tag: ${{ steps.look.outputs.tag }}
       wanted: ${{ steps.look.outputs.wanted }}
+      reindex: ${{ steps.look.outputs.reindex }}
       matrix: ${{ steps.look.outputs.matrix }}
       manifest: ${{ steps.look.outputs.manifest }}
+      prev_manifest: ${{ steps.look.outputs.prev_manifest }}
+      active_groups: ${{ steps.look.outputs.active_groups }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: look
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_PACKAGES: ${{ inputs.packages }}
+          INPUT_CHECK_UPDATES: ${{ inputs.check_updates }}
+          INPUT_FULL_REINDEX: ${{ inputs.full_reindex }}
         run: |
-          ./update.sh
-          if ! git diff --quiet; then
-            git config user.name github-actions[bot]
-            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-            git commit -qam "New releases: $(git diff -U0 | sed -n 's/^+version=//p' | paste -sd' ')"
-            git push
+          set -euo pipefail
+
+          : > /tmp/update.log
+          if [ "${INPUT_CHECK_UPDATES:-true}" = "true" ]; then
+            ./update.sh | tee /tmp/update.log
+            if ! git diff --quiet; then
+              git config user.name github-actions[bot]
+              git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+              bumped=$(git diff -U0 -- 'srcpkgs/*/template' | sed -n 's/^+version=//p' | paste -sd' ' -)
+              git commit -qam "New releases: ${bumped:-updates}"
+              git push
+            fi
+          else
+            echo "Skipped upstream version checks (check_updates=false)" > /tmp/update.log
           fi
 
-          gh release download --pattern manifest.txt -O /tmp/prev-manifest.txt 2>/dev/null || : > /tmp/prev-manifest.txt
+          # Prefer the rolling `packages` release; fall back to current latest on first migration.
+          has_rolling=no
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            has_rolling=yes
+            gh release download "$RELEASE_TAG" --pattern manifest.txt -O /tmp/prev-manifest.txt 2>/dev/null || : > /tmp/prev-manifest.txt
+          else
+            gh release download --pattern manifest.txt -O /tmp/prev-manifest.txt 2>/dev/null || : > /tmp/prev-manifest.txt
+          fi
 
           groups() {
             cat <<'EOF'
@@ -47,41 +92,100 @@ jobs:
           EOF
           }
 
+          req=$(printf '%s' "${INPUT_PACKAGES:-}" | tr ',' ' ' | xargs || true)
+
           : > /tmp/new-manifest.txt
+          : > /tmp/group-names.txt
           matrix='['
           sep=''
+          queued_list=''
+
           while IFS='|' read -r name pkgs runner; do
+            printf '%s\n' "$name" >> /tmp/group-names.txt
             paths='build.sh'
             for p in $pkgs; do paths="$paths srcpkgs/$p"; done
             h=$(git ls-tree -r HEAD $paths | sha256sum | cut -c1-12)
             printf '%s %s\n' "$name" "$h" >> /tmp/new-manifest.txt
             prev=$(awk -v k="$name" '$1 == k { print $2; exit }' /tmp/prev-manifest.txt)
-            if [ "$h" != "$prev" ]; then
+
+            build_this=no
+            if [ "$req" = "all" ]; then
+              build_this=yes
+            elif [ -n "$req" ]; then
+              for want in $req; do
+                if [ "$want" = "$name" ]; then build_this=yes; break; fi
+              done
+            elif [ "$h" != "$prev" ]; then
+              build_this=yes
+            fi
+
+            if [ "$build_this" = "yes" ]; then
               matrix="${matrix}${sep}{\"name\":\"${name}\",\"packages\":\"${pkgs}\",\"runner\":\"${runner}\"}"
               sep=','
+              queued_list="${queued_list} ${name}"
             fi
           done <<EOF
           $(groups)
           EOF
           matrix="${matrix}]"
 
-          tag=packages-$(sha256sum /tmp/new-manifest.txt | cut -c1-12)
+          # Detect if any previously published group was removed from groups().
+          removed_group=no
+          while read -r old_name _; do
+            [ -n "$old_name" ] || continue
+            if ! grep -qxF "$old_name" /tmp/group-names.txt; then
+              removed_group=yes
+            fi
+          done < /tmp/prev-manifest.txt
+
+          reindex=no
+          if [ "${INPUT_FULL_REINDEX:-false}" = "true" ] || [ "$has_rolling" = "no" ] || [ "$removed_group" = "yes" ]; then
+            reindex=yes
+          fi
+
+          wanted=no
+          if [ "$matrix" != "[]" ] || [ "$reindex" = "yes" ]; then
+            wanted=yes
+          fi
+
           manifest_b64=$(base64 -w0 /tmp/new-manifest.txt)
+          prev_b64=$(base64 -w0 /tmp/prev-manifest.txt)
+          active_pkgs=$(groups | cut -d'|' -f2 | tr '\n' ' ' | xargs)
+
           {
             echo "commit=$(git rev-parse HEAD)"
-            echo "tag=$tag"
+            echo "wanted=$wanted"
+            echo "reindex=$reindex"
             echo "matrix=$matrix"
             echo "manifest=$manifest_b64"
+            echo "prev_manifest=$prev_b64"
+            echo "active_groups=$active_pkgs"
           } >> "$GITHUB_OUTPUT"
-          if [ "$matrix" != "[]" ] && ! gh release view "$tag" >/dev/null 2>&1; then
-            echo "wanted=yes" >> "$GITHUB_OUTPUT"
-          fi
+
+          {
+            echo "### Version Check"
+            if [ -n "$queued_list" ]; then
+              echo "- **Queued builds:** \`$(echo "$queued_list" | xargs)\`"
+            else
+              echo "- **Queued builds:** none (all packages up to date)"
+            fi
+            echo "- **Publish mode:** $([ "$reindex" = "yes" ] && echo "full re-index (rolling \`$RELEASE_TAG\`)" || echo "incremental repodata update (rolling \`$RELEASE_TAG\`)")"
+            echo ""
+            echo "<details><summary>Upstream check output</summary>"
+            echo ""
+            echo '```'
+            cat /tmp/update.log
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   build:
     needs: versions
-    if: needs.versions.outputs.wanted == 'yes'
+    if: needs.versions.outputs.matrix != '[]'
+    name: Build ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    permissions: { contents: read }
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -95,53 +199,244 @@ jobs:
           xbps-install -Syu xbps && xbps-install -yu && xbps-install -y sudo bash curl git tar
           useradd -G xbuilder -M builder
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: '${{ needs.versions.outputs.commit }}', persist-credentials: false }
+        with:
+          ref: ${{ needs.versions.outputs.commit }}
+          persist-credentials: false
       - run: |
           install -d -o builder /void-packages
           sudo -u builder env HOME=/tmp "$PWD/build.sh" ${{ matrix.packages }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: '${{ matrix.name }}'
-          path: '/void-packages/hostdir/binpkgs/*.xbps'
+          name: pkg-${{ matrix.name }}
+          path: /void-packages/hostdir/binpkgs/*.xbps
           if-no-files-found: error
           retention-days: 1
 
   publish:
     needs: [versions, build]
+    if: |
+      always()
+      && !cancelled()
+      && needs.versions.outputs.wanted == 'yes'
+      && (needs.build.result == 'success' || needs.build.result == 'failure' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
-    permissions: { contents: write }
-    container: { image: ghcr.io/void-linux/void-glibc-full }
+    permissions:
+      contents: write
+    container:
+      image: ghcr.io/void-linux/void-glibc-full
     steps:
-      - run: xbps-install -Syu xbps && xbps-install -yu && xbps-install -y github-cli git tar
+      - run: xbps-install -Syu xbps && xbps-install -yu && xbps-install -y github-cli git tar jq
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: '${{ needs.versions.outputs.commit }}', persist-credentials: false }
+        with:
+          ref: ${{ needs.versions.outputs.commit }}
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { path: built, merge-multiple: true }
+        continue-on-error: true
+        with:
+          pattern: pkg-*
+          path: artifacts
       - env:
-          GH_TOKEN: '${{ github.token }}'
-          GH_REPO: '${{ github.repository }}'
-          SIGNING_KEY: '${{ secrets.SIGNING_KEY }}'
-          MANIFEST: '${{ needs.versions.outputs.manifest }}'
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          COMMIT: ${{ needs.versions.outputs.commit }}
+          REINDEX: ${{ needs.versions.outputs.reindex }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          MANIFEST_B64: ${{ needs.versions.outputs.manifest }}
+          PREV_MANIFEST_B64: ${{ needs.versions.outputs.prev_manifest }}
+          ACTIVE_GROUPS: ${{ needs.versions.outputs.active_groups }}
         run: |
-          mkdir -p prev packages
-          gh release download --pattern '*.xbps' -D prev 2>/dev/null || true
-          : > /tmp/rebuilt.txt
-          for f in built/*.xbps; do
-            basename "$f" | sed -E 's/-[^-]*\.[^.]+\.xbps$//' >> /tmp/rebuilt.txt
+          set -euo pipefail
+          mkdir -p built packages
+
+          printf '%s' "$MANIFEST_B64" | base64 -d > /tmp/new-manifest.txt
+          printf '%s' "$PREV_MANIFEST_B64" | base64 -d > /tmp/prev-manifest.txt
+
+          # Collect all packages from build jobs that succeeded.
+          : > /tmp/succeeded-groups.txt
+          : > /tmp/rebuilt-pkgs.txt
+          : > /tmp/new-files.txt
+          for dir in artifacts/pkg-*; do
+            [ -d "$dir" ] || continue
+            grp=$(basename "$dir" | sed 's/^pkg-//')
+            if ls "$dir"/*.xbps >/dev/null 2>&1; then
+              printf '%s\n' "$grp" >> /tmp/succeeded-groups.txt
+              for f in "$dir"/*.xbps; do
+                bn=$(basename "$f")
+                cp "$f" "built/$bn"
+                printf '%s\n' "$bn" >> /tmp/new-files.txt
+                printf '%s\n' "$bn" | sed -E 's/-[^-]*\.[^.]+\.xbps$//' >> /tmp/rebuilt-pkgs.txt
+              done
+            fi
           done
-          for old in prev/*.xbps; do
-            [ -f "$old" ] || continue
-            pkg=$(basename "$old" | sed -E 's/-[^-]*\.[^.]+\.xbps$//')
-            grep -qxF "$pkg" /tmp/rebuilt.txt && continue
-            mv "$old" packages/
-          done
-          mv built/*.xbps packages/
-          umask 077; printf '%s\n' "$SIGNING_KEY" > /tmp/key.pem
-          ./publish.sh packages /tmp/key.pem; rm /tmp/key.pem
-          printf '%s' "$MANIFEST" | base64 -d > packages/manifest.txt
-          ls -l packages
-      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ needs.versions.outputs.tag }}' }
-        run: |
-          notes=$(cd packages && ls *.xbps | sed 's/\.x86_64\.xbps//; s/^/- /')
-          gh release create "$TAG" --draft --target ${{ needs.versions.outputs.commit }} --title "$TAG" --notes "$notes" packages/*
-          gh release edit "$TAG" --draft=false --latest
+
+          built_count=$(wc -l < /tmp/new-files.txt | tr -d ' ')
+          if [ "$built_count" -eq 0 ] && [ "$REINDEX" != "yes" ]; then
+            echo "No packages built successfully; skipping publish."
+            {
+              echo "### Publish"
+              echo "- **Status:** skipped (no build jobs succeeded)"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          # Preserve previous manifest hash for any group that failed to build so it retries next run.
+          : > /tmp/final-manifest.txt
+          : > /tmp/failed-groups.txt
+          while read -r grp new_h; do
+            [ -n "$grp" ] || continue
+            prev_h=$(awk -v k="$grp" '$1 == k { print $2; exit }' /tmp/prev-manifest.txt)
+            if grep -qxF "$grp" /tmp/succeeded-groups.txt; then
+              printf '%s %s\n' "$grp" "$new_h" >> /tmp/final-manifest.txt
+            elif [ -n "$prev_h" ] && [ "$prev_h" != "$new_h" ]; then
+              printf '%s %s\n' "$grp" "$prev_h" >> /tmp/final-manifest.txt
+              printf '%s\n' "$grp" >> /tmp/failed-groups.txt
+            elif [ -n "$prev_h" ]; then
+              printf '%s %s\n' "$grp" "$prev_h" >> /tmp/final-manifest.txt
+            else
+              printf '%s\n' "$grp" >> /tmp/failed-groups.txt
+            fi
+          done < /tmp/new-manifest.txt
+
+          umask 077
+          printf '%s\n' "$SIGNING_KEY" > /tmp/key.pem
+          trap 'rm -f /tmp/key.pem' EXIT
+
+          rolling_exists=no
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            rolling_exists=yes
+          fi
+
+          # Capture existing asset list before modifying the release.
+          : > /tmp/existing-assets.txt
+          if [ "$rolling_exists" = "yes" ]; then
+            gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > /tmp/existing-assets.txt
+          fi
+
+          if [ "$REINDEX" = "yes" ] || [ "$rolling_exists" = "no" ]; then
+            echo "Running full re-index into rolling release '$RELEASE_TAG'..."
+            mkdir -p prev
+            if [ "$rolling_exists" = "yes" ]; then
+              gh release download "$RELEASE_TAG" --pattern '*.xbps' -D prev 2>/dev/null || true
+            else
+              gh release download --pattern '*.xbps' -D prev 2>/dev/null || true
+            fi
+
+            # Build allowed package set (including subpackages) from active srcpkgs/ entries.
+            : > /tmp/allowed-pkgs.txt
+            for entry in srcpkgs/*; do
+              bn=$(basename "$entry")
+              [ -f "$entry/template" ] || continue
+              grep -q '^restricted=yes' "$entry/template" && continue
+              printf '%s\n' "$bn" >> /tmp/allowed-pkgs.txt
+            done
+
+            for old in prev/*.xbps; do
+              [ -f "$old" ] || continue
+              pkg=$(basename "$old" | sed -E 's/-[^-]*\.[^.]+\.xbps$//')
+              grep -qxF "$pkg" /tmp/rebuilt-pkgs.txt && continue
+              grep -qxF "$pkg" /tmp/allowed-pkgs.txt || continue
+              mv "$old" packages/
+            done
+            if [ "$built_count" -gt 0 ]; then
+              cp built/*.xbps packages/
+            fi
+
+            ./publish.sh packages /tmp/key.pem
+            cp /tmp/final-manifest.txt packages/manifest.txt
+
+            if [ "$rolling_exists" = "no" ]; then
+              gh release create "$RELEASE_TAG" \
+                --target "$COMMIT" \
+                --title "Packages" \
+                --notes "Signed x86_64 (glibc) Void Linux XBPS packages." \
+                --latest \
+                packages/*
+            else
+              gh release upload "$RELEASE_TAG" packages/*.xbps packages/*.xbps.sig2 --clobber
+              gh release upload "$RELEASE_TAG" packages/x86_64-repodata packages/manifest.txt --clobber
+              # Prune any old assets no longer in packages/
+              ls packages > /tmp/keep-assets.txt
+              while read -r asset; do
+                [ -n "$asset" ] || continue
+                if ! grep -qxF "$asset" /tmp/keep-assets.txt; then
+                  gh release delete-asset "$RELEASE_TAG" "$asset" -y || true
+                fi
+              done < /tmp/existing-assets.txt
+            fi
+          else
+            echo "Running fast incremental publish (downloading only x86_64-repodata)..."
+            gh release download "$RELEASE_TAG" --pattern 'x86_64-repodata' -D packages
+            cp built/*.xbps packages/
+            ./publish.sh packages /tmp/key.pem
+            cp /tmp/final-manifest.txt packages/manifest.txt
+
+            # Atomic-safe upload order: new .xbps + .sig2 first, then repodata + manifest.
+            gh release upload "$RELEASE_TAG" packages/*.xbps packages/*.xbps.sig2 --clobber
+            gh release upload "$RELEASE_TAG" packages/x86_64-repodata packages/manifest.txt --clobber
+
+            # Delete only superseded versions of the packages we just rebuilt.
+            while read -r asset; do
+              case "$asset" in
+                *.xbps|*.xbps.sig2) ;;
+                *) continue ;;
+              esac
+              base_xbps=${asset%.sig2}
+              pkg=$(printf '%s' "$base_xbps" | sed -E 's/-[^-]*\.[^.]+\.xbps$//')
+              if grep -qxF "$pkg" /tmp/rebuilt-pkgs.txt && ! grep -qxF "$base_xbps" /tmp/new-files.txt; then
+                echo "Pruning superseded asset: $asset"
+                gh release delete-asset "$RELEASE_TAG" "$asset" -y || true
+              fi
+            done < /tmp/existing-assets.txt
+          fi
+
+          # Refresh rolling release tag target & notes from live release assets.
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$RELEASE_TAG" -f sha="$COMMIT" -F force=true >/dev/null || true
+
+          now_utc=$(date -u '+%Y-%m-%d %H:%M UTC')
+          all_pkgs=$(gh release view "$RELEASE_TAG" --json assets \
+            --jq '.assets[] | select(.name | endswith(".xbps")) | .name' \
+            | sort | sed 's/\.x86_64\.xbps$//; s/^/- `/' | sed 's/$/`/')
+
+          {
+            echo "Signed \`x86_64\` (glibc) Void Linux packages. Browse all packages at https://thgilciffart2.github.io/void-repo/"
+            echo ""
+            echo "**Last updated:** $now_utc"
+            if [ "$built_count" -gt 0 ]; then
+              echo ""
+              echo "### Updated in this run"
+              sed 's/\.x86_64\.xbps$//; s/^/- `/' /tmp/new-files.txt | sed 's/$/`/'
+            fi
+            echo ""
+            echo "### Current packages"
+            printf '%s\n' "$all_pkgs"
+          } > /tmp/release-notes.md
+
+          gh release edit "$RELEASE_TAG" --title "Packages" --notes-file /tmp/release-notes.md --latest
+
+          {
+            echo "### Publish Summary"
+            echo "- **Release:** [\`$RELEASE_TAG\`](https://github.com/$GH_REPO/releases/tag/$RELEASE_TAG) (rolling \`latest\`)"
+            echo "- **Packages site:** https://thgilciffart2.github.io/void-repo/"
+            echo "- **Mode:** $([ "$REINDEX" = "yes" ] || [ "$rolling_exists" = "no" ] && echo "Full re-index" || echo "Incremental (only updated packages uploaded)")"
+            if [ "$built_count" -gt 0 ]; then
+              echo ""
+              echo "| Package | Size |"
+              echo "|---|---:|"
+              for f in built/*.xbps; do
+                bn=$(basename "$f")
+                sz=$(numfmt --to=iec-i --suffix=B "$(stat -c%s "$f")" 2>/dev/null || ls -lh "$f" | awk '{print $5}')
+                echo "| \`$bn\` | $sz |"
+              done
+            fi
+            if [ -s /tmp/failed-groups.txt ]; then
+              echo ""
+              echo "> [!WARNING]"
+              echo "> Some build jobs failed and will retry on the next run: \`$(paste -sd' ' /tmp/failed-groups.txt)\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$BUILD_RESULT" = "failure" ]; then
+            echo "Published all successful packages, but one or more build jobs failed." >&2
+            exit 1
+          fi

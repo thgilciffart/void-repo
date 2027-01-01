@@ -54,7 +54,7 @@ def detect_services(pkg_dir: Path, text: str) -> list[str]:
 
 
 def fetch_latest_release() -> tuple[str, str, dict[str, dict[str, object]]]:
-    """Return (tag, published_at, {pkgname: {filename, size, url, arch, version_rev}})."""
+    """Return (tag, updated_at, {pkgname: {filename, size, url, arch, version_rev, updated_at}})."""
     release_file = os.environ.get("RELEASE_JSON")
     data = None
     if release_file and Path(release_file).is_file():
@@ -77,9 +77,13 @@ def fetch_latest_release() -> tuple[str, str, dict[str, dict[str, object]]]:
 
     tag = data.get("tagName", "")
     published = data.get("publishedAt", "")
+    newest_asset_time = ""
     by_pkg: dict[str, dict[str, object]] = {}
     for asset in data.get("assets", []):
         name = asset.get("name", "")
+        asset_updated = asset.get("updatedAt") or ""
+        if asset_updated > newest_asset_time:
+            newest_asset_time = asset_updated
         if not name.endswith(".xbps"):
             continue
         m = re.match(r'^(.+)-([^-]+_\d+)\.([^.]+)\.xbps$', name)
@@ -92,8 +96,9 @@ def fetch_latest_release() -> tuple[str, str, dict[str, dict[str, object]]]:
             "arch": arch,
             "size": asset.get("size", 0),
             "url": asset.get("url") or f"{DOWNLOAD_BASE}/{name}",
+            "updated_at": asset_updated,
         }
-    return tag, published, by_pkg
+    return tag, newest_asset_time or published, by_pkg
 
 
 def fmt_size(num: int) -> str:
