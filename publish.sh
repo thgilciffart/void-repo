@@ -7,4 +7,5 @@ set -e
 cd "$1"
 xbps-rindex -fa ./*.xbps
 xbps-rindex --privkey "$2" --sign --signedby "thgilciffart void-repo" "$PWD"
-xbps-rindex --privkey "$2" --sign-pkg -f ./*.xbps
+rm -f ./*.xbps.sig2
+xbps-rindex --privkey "$2" --sign-pkg ./*.xbps
