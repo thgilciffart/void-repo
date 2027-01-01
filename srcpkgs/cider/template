@@ -1,0 +1,29 @@
+# Template file for 'cider'
+pkgname=cider
+version=4.1.0.11126
+revision=1
+_deb="pool/main/cider_4.1.0_amd64.deb"
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
+ libdrm libnotify libsecret libxcb mesa nss xdg-utils"
+short_desc="Cross-platform Apple Music desktop client (local build only)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="custom:Proprietary"
+homepage="https://cider.sh"
+distfiles="https://repo.cider.sh/apt/${_deb}>cider-${version}.deb"
+checksum=9387fd3bed02613f8f53e579b93af6984023f42419830a0409fea5a554feefd3
+restricted=yes
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy usr /
+	rm -rf "${DESTDIR}/usr/share/doc/cider"
+	if [ -f "usr/share/pixmaps/cider.png" ]; then
+		vinstall usr/share/pixmaps/cider.png 644 usr/share/icons/hicolor/256x256/apps
+	fi
+	vlicense usr/lib/cider/LICENSE.electron.txt
+}

@@ -1,16 +1,18 @@
 # Template file for 'helium-loft'
 pkgname=helium-loft
-version=0.23.4.1
-revision=6
+version=0.23.4.1.6
+revision=1
+_ver=0.23.4.1
+_tag=0.23.4.1-6
 archs="x86_64"
-wrksrc="helium-loft-${version}-x86_64_linux"
+wrksrc="helium-loft-${_ver}-x86_64_linux"
 depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
  libcups libdrm libnotify libpulseaudio libva libXScrnSaver mesa nss xdg-utils"
 short_desc="Helium browser fork with spaces, themes, and a vertical sidebar"
 maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="GPL-3.0-only"
 homepage="https://github.com/chefpenguino/helium-loft"
-distfiles="https://github.com/chefpenguino/helium-loft/releases/download/${version}-${revision}/helium-loft-${version}-x86_64_linux.tar.xz>helium-loft-${version}-${revision}.tar.xz"
+distfiles="https://github.com/chefpenguino/helium-loft/releases/download/${_tag}/helium-loft-${_ver}-x86_64_linux.tar.xz>helium-loft-${_tag}.tar.xz"
 checksum=3909c1f702e76f2f09b60f17eeff197610e11909bed6ff8ceff9a3d82d657d57
 noshlibprovides=yes
 noverifyrdeps=yes

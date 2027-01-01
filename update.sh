@@ -76,21 +76,21 @@ look_ly() {
 look_helium_loft() {
 	t=srcpkgs/helium-loft/template
 	[ -f "$t" ] || return 0
-	now_v=$(sed -n 's/^version=//p' "$t")
-	now_r=$(sed -n 's/^revision=//p' "$t")
+	now=$(sed -n 's/^version=//p' "$t")
 	tag=$(ask "chefpenguino/helium-loft/releases?per_page=10" \
 		| sed -n 's/^ *"tag_name": *"\([0-9][0-9.]*-[0-9]*\)".*/\1/p' | head -1)
 	case $tag in [0-9]*-[0-9]*) ;; *) echo "helium-loft: no tag in \"$tag\"" >&2; return 1;; esac
-	new_v=${tag%-*}
-	new_r=${tag##*-}
-	if ! newer "${now_v}-${now_r}" "${new_v}-${new_r}"; then
-		echo "helium-loft: ${now_v}-${now_r} is the newest"; return
+	base=${tag%-*}
+	rel=${tag##*-}
+	new="${base}.${rel}"
+	if ! newer "$now" "$new"; then
+		echo "helium-loft: $now is the newest"; return
 	fi
 	curl -fsSL -o /tmp/helium.tar.xz \
-		"https://github.com/chefpenguino/helium-loft/releases/download/${tag}/helium-loft-${new_v}-x86_64_linux.tar.xz"
+		"https://github.com/chefpenguino/helium-loft/releases/download/${tag}/helium-loft-${base}-x86_64_linux.tar.xz"
 	sum=$(sha256sum /tmp/helium.tar.xz | cut -d' ' -f1); rm -f /tmp/helium.tar.xz
-	sed -i "s/^version=.*/version=$new_v/; s/^revision=.*/revision=$new_r/; s/^checksum=.*/checksum=$sum/" "$t"
-	echo "helium-loft: ${now_v}-${now_r} -> ${new_v}-${new_r}"; changed=1
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^_ver=.*/_ver=$base/; s/^_tag=.*/_tag=$tag/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "helium-loft: $now -> $new"; changed=1
 }
 
 look_bitwarden() {
@@ -158,6 +158,22 @@ look_t3_code_nightly() {
 	echo "t3-code-nightly: $now -> $new"; changed=1
 }
 
+look_cider() {
+	t=srcpkgs/cider/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	idx=$(curl -fsSL "https://repo.cider.sh/apt/dists/stable/main/binary-amd64/Packages")
+	stanza=$(printf '%s\n' "$idx" | awk 'BEGIN{RS=""} /^Package: cider(\n|$)/ {print; exit}')
+	new=$(printf '%s\n' "$stanza" | sed -n 's/^Version: *//p' | head -1)
+	deb=$(printf '%s\n' "$stanza" | sed -n 's/^Filename: *//p' | head -1)
+	sum=$(printf '%s\n' "$stanza" | sed -n 's/^SHA256: *//p' | head -1)
+	case $new in ''|*[!0-9.]*) echo "cider: no version in \"$new\"" >&2; return 1;; esac
+	[ -n "$deb" ] && [ -n "$sum" ] || { echo "cider: missing Filename/SHA256" >&2; return 1; }
+	if ! newer "$now" "$new"; then echo "cider: $now is the newest"; return; fi
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s|^_deb=.*|_deb=\"$deb\"|; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "cider: $now -> $new"; changed=1
+}
+
 changed=
 run_check() { "$@" || echo "warning: $* failed; keeping current version" >&2; }
 run_check look netbird netbirdio/netbird
@@ -170,6 +186,7 @@ run_check look_bitwarden
 run_check look_maple_mono
 run_check look_t3_code
 run_check look_t3_code_nightly
+run_check look_cider
 run_check look python3-proton-core ProtonVPN/python-proton-core
 run_check look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
 run_check look_proton_api_core
