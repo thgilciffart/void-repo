@@ -1,0 +1,40 @@
+# Template file for 't3-code-nightly'
+pkgname=t3-code-nightly
+version=0.1.19.20270101.7111
+revision=1
+_ver="0.1.19-nightly.20270101.7111"
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
+ libcups libdrm libnotify libsecret libXScrnSaver libXtst mesa nss xdg-utils"
+short_desc="Desktop app for coding agents (nightly build)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="MIT"
+homepage="https://t3.codes"
+distfiles="https://github.com/pingdotgg/t3code/releases/download/v${_ver}/T3-Code-${_ver}-amd64.deb"
+checksum=e9c8bb5a071e1990196f8a585adae4be8ecd7f0819730ce2d14bacd0849b1e12
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy opt /
+	vcopy usr /
+	rm -rf "${DESTDIR}/usr/share/doc/t3code"
+	# Rename desktop, icons, and metainfo so t3-code and t3-code-nightly co-install cleanly.
+	mv "${DESTDIR}/usr/share/applications/t3code.desktop" \
+		"${DESTDIR}/usr/share/applications/t3-code-nightly.desktop"
+	vsed -i 's|^Icon=t3code$|Icon=t3-code-nightly|' \
+		"${DESTDIR}/usr/share/applications/t3-code-nightly.desktop"
+	for icon in "${DESTDIR}"/usr/share/icons/hicolor/*/apps/t3code.png; do
+		[ -f "$icon" ] && mv "$icon" "${icon%t3code.png}t3-code-nightly.png"
+	done
+	if [ -f "${DESTDIR}/usr/share/metainfo/com.t3tools.t3code.metainfo.xml" ]; then
+		mv "${DESTDIR}/usr/share/metainfo/com.t3tools.t3code.metainfo.xml" \
+			"${DESTDIR}/usr/share/metainfo/com.t3tools.t3code.nightly.metainfo.xml"
+	fi
+	vmkdir usr/bin
+	ln -s "/opt/T3 Code (Nightly)/t3code" "${DESTDIR}/usr/bin/t3-code-nightly"
+	vlicense "opt/T3 Code (Nightly)/LICENSE.electron.txt"
+}

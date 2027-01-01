@@ -126,14 +126,47 @@ look_maple_mono() {
 	echo "font-maple-mono: $now -> $new"; changed=1
 }
 
+look_t3_code() {
+	t=srcpkgs/t3-code/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(ask "pingdotgg/t3code/releases/latest" | sed -n 's/^ *"tag_name": *"v\([0-9.]*\)".*/\1/p')
+	case $new in ''|*[!0-9.]*) echo "t3-code: no version in \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "t3-code: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/t3.deb \
+		"https://github.com/pingdotgg/t3code/releases/download/v${new}/T3-Code-${new}-amd64.deb"
+	sum=$(sha256sum /tmp/t3.deb | cut -d' ' -f1); rm -f /tmp/t3.deb
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "t3-code: $now -> $new"; changed=1
+}
+
+look_t3_code_nightly() {
+	t=srcpkgs/t3-code-nightly/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	raw=$(ask "pingdotgg/t3code/releases?per_page=20" \
+		| sed -n 's/^ *"tag_name": *"v\([0-9.]*-nightly\.[0-9.]*\)".*/\1/p' | head -1)
+	case $raw in [0-9]*-nightly.[0-9]*) ;; *) echo "t3-code-nightly: no nightly tag in \"$raw\"" >&2; return 1;; esac
+	new=$(printf '%s' "$raw" | sed 's/-nightly\././')
+	if ! newer "$now" "$new"; then echo "t3-code-nightly: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/t3-nightly.deb \
+		"https://github.com/pingdotgg/t3code/releases/download/v${raw}/T3-Code-${raw}-amd64.deb"
+	sum=$(sha256sum /tmp/t3-nightly.deb | cut -d' ' -f1); rm -f /tmp/t3-nightly.deb
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^_ver=.*/_ver=\"$raw\"/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "t3-code-nightly: $now -> $new"; changed=1
+}
+
 changed=
 look netbird netbirdio/netbird
 look genoma AkusenArcade/Genoma
 look wallpix thgilciffart2/wallpix
+look macchina Macchina-CLI/macchina
 look_ly
 look_helium_loft
 look_bitwarden
 look_maple_mono
+look_t3_code
+look_t3_code_nightly
 look python3-proton-core ProtonVPN/python-proton-core
 look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
 look_proton_api_core

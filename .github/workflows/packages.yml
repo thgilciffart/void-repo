@@ -36,9 +36,12 @@ jobs:
           netbird|netbird|blacksmith-4vcpu-ubuntu-2404
           genoma|genoma|blacksmith-4vcpu-ubuntu-2404
           wallpix|wallpix|blacksmith-4vcpu-ubuntu-2404
+          macchina|macchina|blacksmith-4vcpu-ubuntu-2404
           ly|ly|blacksmith-4vcpu-ubuntu-2404
           helium-loft|helium-loft|ubuntu-latest
           bitwarden|bitwarden|ubuntu-latest
+          t3-code|t3-code|ubuntu-latest
+          t3-code-nightly|t3-code-nightly|ubuntu-latest
           font-maple-mono|font-maple-mono|ubuntu-latest
           proton-vpn|python3-proton-core python3-proton-keyring-linux python3-proton-vpn-api-core proton-vpn-daemon proton-vpn-cli proton-vpn-gtk-app|blacksmith-4vcpu-ubuntu-2404
           EOF

@@ -1,0 +1,28 @@
+# Template file for 't3-code'
+pkgname=t3-code
+version=0.1.18
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
+ libcups libdrm libnotify libsecret libXScrnSaver libXtst mesa nss xdg-utils"
+short_desc="Desktop app for coding agents (Claude Code, Codex, and more)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="MIT"
+homepage="https://t3.codes"
+distfiles="https://github.com/pingdotgg/t3code/releases/download/v${version}/T3-Code-${version}-amd64.deb"
+checksum=177b6ca73a4383200121d9f120a6d1120274c203c673d6f61b0d7e38d6a2c0c5
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy opt /
+	vcopy usr /
+	rm -rf "${DESTDIR}/usr/share/doc/t3code"
+	vmkdir usr/bin
+	ln -s "/opt/T3 Code (Beta)/t3code" "${DESTDIR}/usr/bin/t3-code"
+	ln -s t3-code "${DESTDIR}/usr/bin/t3code"
+	vlicense "opt/T3 Code (Beta)/LICENSE.electron.txt"
+}

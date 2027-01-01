@@ -1,0 +1,23 @@
+# Template file for 'macchina'
+pkgname=macchina
+version=6.4.0
+revision=1
+archs="x86_64"
+build_style=cargo
+hostmakedepends="pkg-config"
+makedepends="sqlite-devel wayland-devel"
+short_desc="Fast, minimal system information fetcher written in Rust"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="MIT"
+homepage="https://github.com/Macchina-CLI/macchina"
+distfiles="https://github.com/Macchina-CLI/macchina/archive/refs/tags/v${version}.tar.gz"
+checksum=edd7591565f199c1365420655a144507bcd2838aed09b79fefdc8b661180432f
+
+post_install() {
+	vlicense LICENSE
+	vman doc/macchina.1
+	vman doc/macchina.7
+	vdoc README.md
+	vmkdir usr/share/macchina
+	vcopy contrib/themes usr/share/macchina
+}
