@@ -39,7 +39,12 @@ def parse_subpackages(text: str, base_desc: str) -> list[dict[str, str]]:
             desc = rep.group(1)
         elif add:
             desc = base_desc + add.group(1)
-        subs.append({"name": name, "short_desc": desc, "depends": parse_var(dedent(body), "depends")})
+        subs.append({
+            "name": name,
+            "short_desc": desc,
+            "depends": parse_var(dedent(body), "depends"),
+            "conflicts": parse_var(dedent(body), "conflicts"),
+        })
     return subs
 
 
@@ -132,9 +137,18 @@ def collect_packages(assets: dict[str, dict[str, object]]) -> list[dict[str, obj
         restricted = parse_var(text, "restricted") == "yes"
         services = detect_services(entry, text)
 
-        def build_row(name: str, desc: str, parent: str | None, depends: str) -> dict[str, object]:
+        def read_notes(pkg_name: str, is_sub: bool) -> str:
+            path = entry / (f"{pkg_name}.INSTALL.msg" if is_sub else "INSTALL.msg")
+            if path.is_file():
+                return path.read_text(encoding="utf-8").strip()
+            return ""
+
+        def build_row(name: str, desc: str, parent: str | None, depends: str, conflicts: str) -> dict[str, object]:
             asset = None if restricted else assets.get(name)
             depends = Template(depends).safe_substitute(
+                sourcepkg=pkgname, version=version, revision=revision
+            )
+            conflicts = Template(conflicts).safe_substitute(
                 sourcepkg=pkgname, version=version, revision=revision
             )
             tpl_ver = f"{version}_{revision}"
@@ -151,6 +165,7 @@ def collect_packages(assets: dict[str, dict[str, object]]) -> list[dict[str, obj
                 "homepage": homepage,
                 "maintainer": parse_var(text, "maintainer"),
                 "depends": depends.split(),
+                "conflicts": conflicts.split(),
                 "makedepends": parse_var(text, "makedepends").split(),
                 "restricted": restricted,
                 "status": status,
@@ -160,11 +175,12 @@ def collect_packages(assets: dict[str, dict[str, object]]) -> list[dict[str, obj
                 "download_url": str(asset["url"]) if asset else "",
                 "template_url": f"{REPO_URL}/blob/main/srcpkgs/{parent or name}/template",
                 "services": services if parent is None else [],
+                "notes": read_notes(name, parent is not None),
             }
 
-        rows.append(build_row(pkgname, short_desc, None, parse_var(text, "depends")))
+        rows.append(build_row(pkgname, short_desc, None, parse_var(text, "depends"), parse_var(text, "conflicts")))
         for sub in parse_subpackages(text, short_desc):
-            rows.append(build_row(sub["name"], sub["short_desc"], pkgname, sub["depends"]))
+            rows.append(build_row(sub["name"], sub["short_desc"], pkgname, sub["depends"], sub["conflicts"]))
 
     rows.sort(key=lambda r: (1 if r["restricted"] else 0, str(r["name"]).lower()))
     return rows
@@ -218,6 +234,9 @@ def package_details(pkg: dict, names: set[str]) -> str:
     for service in pkg["services"]:
         field("Enable runit service", f"<code>sudo ln -s /etc/sv/{html.escape(service)} /var/service/</code>")
 
+    if pkg["notes"]:
+        field("Notes", f'<pre class="notes">{html.escape(pkg["notes"])}</pre>')
+
     field("Architecture", html.escape(pkg["arch"]))
     field("License", html.escape(pkg["license"]))
     if pkg["homepage"]:
@@ -227,6 +246,8 @@ def package_details(pkg: dict, names: set[str]) -> str:
     field("Template", link(pkg["template_url"], f"srcpkgs/{parent}/template"))
     if pkg["template_version"] != pkg["version"]:
         field("Template version", html.escape(pkg["template_version"]))
+    if pkg["conflicts"]:
+        field("Conflicts", dependencies(pkg["conflicts"]))
     if pkg["depends"]:
         field("Dependencies", dependencies(pkg["depends"]))
     if pkg["makedepends"]:
