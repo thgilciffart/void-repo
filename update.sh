@@ -340,6 +340,7 @@ run_check() { "$@" || echo "warning: $* failed; keeping current version" >&2; }
 run_check look netbird netbirdio/netbird
 run_check look genoma AkusenArcade/Genoma
 run_check look wallpix thgilciffart2/wallpix
+run_check look xb thgilciffart2/xb
 run_check look macchina Macchina-CLI/macchina
 run_check look_ly
 run_check look_helium_loft

@@ -96,7 +96,7 @@ jobs:
           elaris|elaris|ubuntu-latest
           brave|brave|ubuntu-latest
           brave-origin|brave-origin|ubuntu-latest
-          xb|xb|ubuntu-latest
+          xb|xb|blacksmith-4vcpu-ubuntu-2404
           proton-vpn|python3-proton-core python3-proton-keyring-linux python3-proton-vpn-api-core proton-vpn-daemon proton-vpn-cli proton-vpn-gtk-app|blacksmith-4vcpu-ubuntu-2404
           EOF
           }

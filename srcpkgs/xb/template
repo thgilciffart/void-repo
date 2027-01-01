@@ -1,14 +1,22 @@
 # Template file for 'xb'
 pkgname=xb
 version=0.1.0
-revision=1
-archs=noarch
+revision=2
+archs="x86_64"
+build_style=cargo
 depends="bash coreutils curl git libarchive xbps"
 short_desc="Helper for Void Linux and void-repo local-only packages"
 maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="MIT"
-homepage="https://github.com/thgilciffart2/void-repo"
+homepage="https://github.com/thgilciffart2/xb"
+distfiles="https://github.com/thgilciffart2/xb/archive/refs/tags/v${version}.tar.gz"
+checksum=78a8ff526cb31aa2fccfd57f2e5dbc24a5435c6a173a7ac01e5e98e354c6ee96
 
-do_install() {
-	vbin "${FILESDIR}/xb"
+post_install() {
+	vlicense LICENSE
+	vdoc README.md
+	for sh in bash zsh fish; do
+		"${DESTDIR}/usr/bin/xb" --completions "${sh}" > "xb.${sh}"
+		vcompletion "xb.${sh}" "${sh}"
+	done
 }
