@@ -1,0 +1,14 @@
+# Template file for 'xb'
+pkgname=xb
+version=0.1.0
+revision=1
+archs=noarch
+depends="bash coreutils curl git libarchive xbps"
+short_desc="Helper for Void Linux and void-repo local-only packages"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="MIT"
+homepage="https://github.com/thgilciffart2/void-repo"
+
+do_install() {
+	vbin "${FILESDIR}/xb"
+}

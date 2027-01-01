@@ -277,10 +277,16 @@ dd pre.notes {
     <p>Install a <a href="#packages">published package</a> by name.</p>
     <pre>sudo xbps-install &lt;package&gt;</pre>
     <h2>Local builds</h2>
-    <p>Copy the package directory from <a href="$repo/tree/main/srcpkgs">srcpkgs</a> into
-      the <code>srcpkgs/</code> directory of a configured
-      <a href="https://github.com/void-linux/void-packages">void-packages</a> checkout.
-      For restricted packages, set <code>XBPS_ALLOW_RESTRICTED=yes</code> in <code>etc/conf</code>.</p>
+    <p>Install <a href="#pkg-xb">xb</a> to build, install, and upgrade restricted local-only packages
+      alongside official Void and published void-repo packages.</p>
+    <pre>sudo xbps-install -S xb
+xb -S &lt;package&gt;
+xb</pre>
+    <p>Running <code>xb</code> with no arguments upgrades official, published, and installed local-only
+      packages together. You can also build manually by copying the package directory from
+      <a href="$repo/tree/main/srcpkgs">srcpkgs</a> into a configured
+      <a href="https://github.com/void-linux/void-packages">void-packages</a> checkout with
+      <code>XBPS_ALLOW_RESTRICTED=yes</code> in <code>etc/conf</code>.</p>
     <pre>./xbps-src pkg &lt;package&gt;
 sudo xbps-install --repository=hostdir/binpkgs &lt;package&gt;</pre>
   </article>

@@ -96,6 +96,7 @@ jobs:
           elaris|elaris|ubuntu-latest
           brave|brave|ubuntu-latest
           brave-origin|brave-origin|ubuntu-latest
+          xb|xb|ubuntu-latest
           proton-vpn|python3-proton-core python3-proton-keyring-linux python3-proton-vpn-api-core proton-vpn-daemon proton-vpn-cli proton-vpn-gtk-app|blacksmith-4vcpu-ubuntu-2404
           EOF
           }
@@ -446,7 +447,7 @@ jobs:
           now_utc=$(date -u '+%Y-%m-%d %H:%M UTC')
           all_pkgs=$(gh release view "$RELEASE_TAG" --json assets \
             --jq '.assets[] | select(.name | endswith(".xbps")) | .name' \
-            | sort | sed 's/\.x86_64\.xbps$//; s/^/- `/' | sed 's/$/`/')
+            | sort | sed -E 's/\.[^.]+\.xbps$//; s/^/- `/' | sed 's/$/`/')
 
           {
             echo "Signed \`x86_64\` (glibc) Void Linux packages. Browse all packages at https://thgilciffart2.github.io/void-repo/"
@@ -455,7 +456,7 @@ jobs:
             if [ "$built_count" -gt 0 ]; then
               echo ""
               echo "### Updated in this run"
-              sed 's/\.x86_64\.xbps$//; s/^/- `/' /tmp/new-files.txt | sed 's/$/`/'
+              sed -E 's/\.[^.]+\.xbps$//; s/^/- `/' /tmp/new-files.txt | sed 's/$/`/'
             fi
             echo ""
             echo "### Current packages"

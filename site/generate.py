@@ -221,7 +221,12 @@ def link(url: str, label: str) -> str:
 
 
 def package_command(pkg: dict) -> str:
-    command = "sudo xbps-install -S" if pkg["status"] == "published" else "./xbps-src pkg"
+    if pkg["status"] == "published":
+        command = "sudo xbps-install -S"
+    elif pkg["status"] == "local":
+        command = "xb -S"
+    else:
+        command = "./xbps-src pkg"
     return f"{command} {pkg['name']}"
 
 
@@ -266,11 +271,11 @@ def package_details(pkg: dict, names: set[str]) -> str:
     if pkg["status"] == "published":
         field("Download", link(pkg["download_url"], pkg["filename"]) + f" ({pkg['size_human']})")
         field("Install", command)
+    elif pkg["status"] == "local":
+        field("Availability", "Local build only (restricted)")
+        field("Install", command + ' <a href="#installation">Setup &amp; manual build</a>')
     else:
-        if pkg["restricted"]:
-            field("Availability", "Local build only (restricted)")
-        else:
-            field("Availability", "No binary in the latest release")
+        field("Availability", "No binary in the latest release")
         field("Build locally", command + ' <a href="#installation">Build instructions</a>')
 
     for service in pkg["services"]:
