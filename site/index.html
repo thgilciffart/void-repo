@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packages – $title</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #fff;
+  --ink: #222923;
+  --muted: #535f58;
+  --link: #166336;
+  --rule: #d8dfda;
+  --edge: #a5b6aa;
+  --heading: #e4ece5;
+  --stripe: #f6f8f6;
+  --hover: #edf4e7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1d201f;
+    --ink: #e4e7e5;
+    --muted: #bac1bd;
+    --link: #a0cfac;
+    --rule: #373d39;
+    --edge: #626e66;
+    --heading: #303933;
+    --stripe: #232725;
+    --hover: #303b34;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.45 Arial, Helvetica, sans-serif; }
+a { color: var(--link); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+header { background: #254531; border-bottom: 4px solid #76a645; color: white; }
+nav, main, footer { width: 94%; max-width: 1190px; margin: auto; }
+nav, .brand, footer, .search, .heading { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; }
+nav { gap: 0 1.7em; min-height: 56px; }
+nav a { color: #fff; }
+.brand { font-size: 24px; font-weight: bold; gap: 9px; margin-right: auto; }
+.brand:hover { text-decoration: none; }
+main { margin-top: 24px; }
+.heading, footer { justify-content: space-between; }
+h1 { font-size: 24px; margin: 0; line-height: 1.3; }
+h1 span { font-size: .8em; font-weight: normal; }
+h2 { margin: 1.5em 0 .5em; font-size: 18px; }
+footer, .heading span, output { color: var(--muted); font-size: 13px; }
+.search { margin: 15px 0; gap: 8px; }
+[hidden] { display: none; }
+input, select, button { font: inherit; color: inherit; }
+input, select, .search button {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 4px 7px;
+  height: 30px;
+}
+input { width: 25em; max-width: 100%; }
+select, button { cursor: pointer; }
+.search button { padding-inline: 14px; background: var(--stripe); }
+.search button:hover { background: var(--heading); }
+output { margin-left: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 14px; }
+th, td { text-align: left; padding: 5px 9px; border-bottom: 1px solid var(--rule); }
+th { background: var(--heading); border-block: 1px solid var(--edge); white-space: nowrap; }
+th button { background: none; border: 0; padding: 0; font-weight: bold; }
+th button:hover { text-decoration: underline; }
+[aria-sort=ascending] button::after { content: " ▲"; font-size: 10px; }
+[aria-sort=descending] button::after { content: " ▼"; font-size: 10px; }
+tbody tr:nth-child(even of :not([hidden])) { background: var(--stripe); }
+tbody tr:hover { background: var(--hover); }
+td:first-child { font-weight: bold; }
+td:not(.description) { white-space: nowrap; }
+.download { text-align: right; font-variant-numeric: tabular-nums; }
+td.download, .arch:not(th) { color: var(--muted); }
+footer { border-top: 1px solid var(--edge); padding: 12px 0 24px; margin-top: 24px; }
+footer a + a { margin-left: 1.25em; }
+
+/* Each package and the installation guide have a permanent fragment URL. */
+article:not(:target), article:target ~ #packages { display: none; }
+article, #packages { scroll-margin-top: 120px; }
+article { overflow-wrap: anywhere; }
+article h1 { border-bottom: 1px solid var(--edge); padding-bottom: 6px; margin: 10px 0; }
+dl { display: grid; grid-template-columns: max-content 1fr; margin: 0; }
+dt, dd { margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--rule); }
+dt { font-weight: bold; background: var(--stripe); }
+code, pre { font: 13px/1.6 monospace; }
+pre { white-space: pre-wrap; border-left: 3px solid var(--edge); padding-left: 12px; }
+
+@media (max-width: 1050px) {
+  .arch, .license { display: none; }
+  td:not(.description) { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 750px) {
+  .description { display: none; }
+  .heading { gap: 4px 12px; }
+  input { flex: 1 1 100%; }
+  nav { gap: 0 14px; font-size: 13px; }
+  .brand { font-size: 20px; }
+  dt { padding-left: 0; background: none; }
+  dt, dd { padding-right: 4px; }
+  dl { grid-template-columns: 32% 1fr; }
+}
+@media (max-width: 480px) {
+  .brand { flex-basis: 100%; margin: 8px 0; }
+  nav { padding-bottom: 9px; }
+  th, td { padding: 6px 4px; }
+  th:first-child { width: 45%; }
+  .download { width: 28%; }
+  main { margin-top: 16px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="#packages">
+      <svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M15 2 28 9v14l-13 7-13-7V9zM2 9l13 7 13-7M15 16v14M8.5 5.5l13 7"/>
+      </svg>
+      $title
+    </a>
+    <a href="#packages">Packages</a>
+    <a href="#installation">Installation</a>
+    <a href="$repo/releases">Releases</a>
+    <a href="$repo">GitHub</a>
+  </nav>
+</header>
+<main>
+  <article id="installation">
+    <h1>Installation</h1>
+    <p>This unofficial repository provides signed XBPS packages for Void Linux on x86_64 (glibc).</p>
+    <h2>Configure XBPS</h2>
+    <pre>echo 'repository=$repository' | sudo tee /etc/xbps.d/20-void-repo.conf</pre>
+    <p>Sync the repository and check the signing key fingerprint when XBPS asks to import it.</p>
+    <pre>sudo xbps-install -S</pre>
+    <p>Key fingerprint: <code>$fingerprint</code></p>
+    <p>Install a <a href="#packages">published package</a> by name.</p>
+    <pre>sudo xbps-install &lt;package&gt;</pre>
+    <h2>Local builds</h2>
+    <p>Copy the package directory from <a href="$repo/tree/main/srcpkgs">srcpkgs</a> into
+      the <code>srcpkgs/</code> directory of a configured
+      <a href="https://github.com/void-linux/void-packages">void-packages</a> checkout.
+      For restricted packages, set <code>XBPS_ALLOW_RESTRICTED=yes</code> in <code>etc/conf</code>.</p>
+    <pre>./xbps-src pkg &lt;package&gt;
+sudo xbps-install --repository=hostdir/binpkgs &lt;package&gt;</pre>
+  </article>
+  $details
+  <section id="packages">
+    <div class="heading">
+      <h1>Packages</h1>
+      <span>Unofficial Void Linux repository for x86_64 (glibc)</span>
+    </div>
+    <div class="search" role="search" hidden>
+      <label for="q">Search</label>
+      <input type="search" id="q" name="q" placeholder="Package name or description" spellcheck="false">
+      <select aria-label="Availability" id="availability">
+        <option value="">All packages</option>
+        <option value="published">Published</option>
+        <option value="pending">Unpublished</option>
+        <option value="local">Local only</option>
+      </select>
+      <button type="button">Reset</button>
+      <output for="q availability">$count packages</output>
+    </div>
+    <table aria-label="Package index">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Version</th>
+          <th scope="col" class="arch">Arch</th>
+          <th scope="col" class="description">Description</th>
+          <th scope="col" class="license">License</th>
+          <th scope="col" class="download">Download</th>
+        </tr>
+      </thead>
+      <tbody>
+        $rows
+      </tbody>
+    </table>
+    <p id="empty" hidden>No matching packages.</p>
+  </section>
+</main>
+<footer>
+  <span>$release</span>
+  <span><a href="$repo/actions">Build logs</a><a href="packages.json">packages.json</a></span>
+</footer>
+<script>
+const search = document.querySelector(".search");
+const query = document.getElementById("q");
+const availability = document.getElementById("availability");
+const body = document.querySelector("tbody");
+const rows = Array.from(body.rows);
+const headers = document.querySelectorAll("th");
+const collator = new Intl.Collator("en", {numeric: true, sensitivity: "base"});
+
+function filter() {
+  const terms = query.value.toLowerCase().trim().split(/\s+/);
+  let count = 0;
+  for (const row of rows) {
+    const text = row.textContent.toLowerCase();
+    row.hidden = (availability.value && row.dataset.status !== availability.value)
+      || !terms.every(term => text.includes(term));
+    if (!row.hidden) count++;
+  }
+  search.querySelector("output").textContent = count + (count === 1 ? " package" : " packages");
+  document.getElementById("empty").hidden = count !== 0;
+}
+
+function sortBy(header) {
+  const ascending = header.getAttribute("aria-sort") !== "ascending";
+  for (const th of headers) th.removeAttribute("aria-sort");
+  header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+  const column = header.cellIndex;
+  rows.sort((a, b) => {
+    const x = a.cells[column], y = b.cells[column];
+    const order = x.dataset.size !== undefined
+      ? Number(x.dataset.size) - Number(y.dataset.size)
+      : collator.compare(x.textContent, y.textContent);
+    return ascending ? order : -order;
+  });
+  body.append(...rows);
+}
+
+for (const header of headers) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = header.textContent;
+  button.addEventListener("click", () => sortBy(header));
+  header.replaceChildren(button);
+}
+headers[0].setAttribute("aria-sort", "ascending");
+search.hidden = false;
+query.value = new URLSearchParams(location.search).get("q") || "";
+search.addEventListener("input", filter);
+search.querySelector("button").addEventListener("click", () => {
+  query.value = availability.value = "";
+  filter();
+  query.focus();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey
+      && event.target !== query && search.offsetWidth) {
+    event.preventDefault();
+    query.select();
+    query.focus();
+  }
+});
+filter();
+
+const siteTitle = document.querySelector(".brand").textContent.trim();
+function updateTitle() {
+  const heading = document.querySelector("article:target h1") || document.querySelector("#packages h1");
+  document.title = heading.textContent + " – " + siteTitle;
+}
+window.addEventListener("hashchange", updateTitle);
+updateTitle();
+</script>
+</body>
+</html>
