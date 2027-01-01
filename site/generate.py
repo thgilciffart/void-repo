@@ -222,8 +222,6 @@ def package_details(pkg: dict, names: set[str]) -> str:
     field("Template", link(pkg["template_url"], f"srcpkgs/{parent}/template"))
     if pkg["template_version"] != pkg["version"]:
         field("Template version", html.escape(pkg["template_version"]))
-    if pkg["maintainer"]:
-        field("Maintainer", html.escape(pkg["maintainer"]))
     if pkg["depends"]:
         field("Dependencies", dependencies(pkg["depends"]))
     if pkg["makedepends"]:
