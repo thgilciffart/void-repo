@@ -114,8 +114,10 @@ look_maple_mono() {
 	now=$(sed -n 's/^version=//p' "$t")
 	new=$(latest_tag subframe7536/maple-font)
 	if ! newer "$now" "$new"; then echo "font-maple-mono: $now is the newest"; return; fi
-	sum1=$(curl -fsSL "https://github.com/subframe7536/maple-font/releases/download/v${new}/MapleMono-TTF.sha256" | awk '{print $1}')
-	sum2=$(curl -fsSL "https://github.com/subframe7536/maple-font/releases/download/v${new}/MapleMono-NF.sha256" | awk '{print $1}')
+	curl -fsSL -o /tmp/maple-ttf.zip "https://github.com/subframe7536/maple-font/releases/download/v${new}/MapleMono-TTF.zip"
+	sum1=$(sha256sum /tmp/maple-ttf.zip | cut -d' ' -f1); rm -f /tmp/maple-ttf.zip
+	curl -fsSL -o /tmp/maple-nf.zip "https://github.com/subframe7536/maple-font/releases/download/v${new}/MapleMono-NF.zip"
+	sum2=$(sha256sum /tmp/maple-nf.zip | cut -d' ' -f1); rm -f /tmp/maple-nf.zip
 	awk -v v="$new" -v s1="$sum1" -v s2="$sum2" '
 		/^version=/ { print "version=" v; next }
 		/^revision=/ { print "revision=1"; next }
