@@ -1,8 +1,8 @@
 # Template file for 't3-code-nightly'
 pkgname=t3-code-nightly
-version=0.1.19.20270101.7111
+version=0.1.19.20270101.7124
 revision=1
-_ver="0.1.19-nightly.20270101.7111"
+_ver="0.1.19-nightly.20270101.7124"
 archs="x86_64"
 create_wrksrc=yes
 depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
@@ -12,7 +12,7 @@ maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="MIT"
 homepage="https://t3.codes"
 distfiles="https://github.com/pingdotgg/t3code/releases/download/v${_ver}/T3-Code-${_ver}-amd64.deb"
-checksum=e9c8bb5a071e1990196f8a585adae4be8ecd7f0819730ce2d14bacd0849b1e12
+checksum=5e0fe97b46b6f58f98aa7338a1c4580b772fbb610d0349598ab57bed6330d557
 noshlibprovides=yes
 noverifyrdeps=yes
 nostrip=yes
