@@ -9,6 +9,9 @@ import os
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from functools import cache
 from pathlib import Path
 from string import Template
 from textwrap import dedent
@@ -17,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SRCPKGS = ROOT / "srcpkgs"
 REPO_SLUG = os.environ.get("GH_REPO", "thgilciffart2/void-repo")
 REPO_URL = f"https://github.com/{REPO_SLUG}"
+OWNER, PROJECT = REPO_SLUG.split("/")
+SITE_URL = f"https://{OWNER}.github.io/{PROJECT}/"
 DOWNLOAD_BASE = f"{REPO_URL}/releases/latest/download"
 KEY_FINGERPRINT = "83:88:16:d5:0e:20:88:bd:23:d1:56:8b:68:76:3b:cb"
 
@@ -118,8 +123,23 @@ def fmt_size(num: int) -> str:
     return f"{num} B"
 
 
-def collect_packages(assets: dict[str, dict[str, object]]) -> list[dict[str, object]]:
-    rows: list[dict[str, object]] = []
+@cache
+def template_updated(parent: str) -> str:
+    try:
+        return subprocess.run(
+            ["git", "log", "-1", "--format=%cI", "--", f"srcpkgs/{parent}"],
+            cwd=ROOT, capture_output=True, text=True, check=True, timeout=5,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def dependency_name(item: str) -> str:
+    return re.split(r"[<>=]", item, maxsplit=1)[0]
+
+
+def collect_packages(assets: dict[str, dict[str, object]]) -> list[dict]:
+    rows: list[dict] = []
     for entry in sorted(SRCPKGS.iterdir(), key=lambda p: p.name.lower()):
         if entry.is_symlink() or not entry.is_dir():
             continue
@@ -165,10 +185,13 @@ def collect_packages(assets: dict[str, dict[str, object]]) -> list[dict[str, obj
                 "homepage": homepage,
                 "maintainer": parse_var(text, "maintainer"),
                 "depends": depends.split(),
+                "required_by": [],
+                "subpackages": [],
                 "conflicts": conflicts.split(),
                 "makedepends": parse_var(text, "makedepends").split(),
                 "restricted": restricted,
                 "status": status,
+                "updated_at": asset["updated_at"] if asset else template_updated(pkgname),
                 "size": int(asset["size"]) if asset else 0,
                 "size_human": fmt_size(int(asset["size"])) if asset else "—",
                 "filename": str(asset["filename"]) if asset else "",
@@ -183,6 +206,13 @@ def collect_packages(assets: dict[str, dict[str, object]]) -> list[dict[str, obj
             rows.append(build_row(sub["name"], sub["short_desc"], pkgname, sub["depends"], sub["conflicts"]))
 
     rows.sort(key=lambda r: (1 if r["restricted"] else 0, str(r["name"]).lower()))
+    by_name = {row["name"]: row for row in rows}
+    for name, row in sorted(by_name.items()):
+        if row["parent"] != name:
+            by_name[row["parent"]]["subpackages"].append(name)
+        for dep in {dependency_name(item) for item in row["depends"]}:
+            if dep in by_name and dep != name:
+                by_name[dep]["required_by"].append(name)
     return rows
 
 
@@ -190,17 +220,29 @@ def link(url: str, label: str) -> str:
     return f'<a href="{html.escape(url)}">{html.escape(label)}</a>'
 
 
+def package_command(pkg: dict) -> str:
+    command = "sudo xbps-install -S" if pkg["status"] == "published" else "./xbps-src pkg"
+    return f"{command} {pkg['name']}"
+
+
+def updated_date(pkg: dict) -> str:
+    timestamp = html.escape(pkg["updated_at"])
+    return f'<time datetime="{timestamp}">{timestamp[:10]}</time>' if timestamp else "—"
+
+
 def package_row(pkg: dict) -> str:
     name = pkg["name"]
     download = {"local": "Local only", "pending": "Unpublished"}.get(pkg["status"])
     if not download:
         download = link(pkg["download_url"], pkg["size_human"])
-    return f"""<tr data-status="{pkg['status']}">
+    flags = (" data-service" if pkg["services"] else "") + (" data-notes" if pkg["notes"] else "")
+    return f"""<tr data-status="{pkg['status']}"{flags}>
   <td>{link('#pkg-' + name, name)}</td>
   <td class="version">{html.escape(pkg['version'])}</td>
   <td class="description">{html.escape(pkg['short_desc'])}</td>
   <td class="arch">{html.escape(pkg['arch'])}</td>
   <td class="license">{html.escape(pkg['license'])}</td>
+  <td class="updated" data-updated="{html.escape(pkg['updated_at'])}">{updated_date(pkg)}</td>
   <td class="download" data-size="{pkg['size']}">{download}</td>
 </tr>"""
 
@@ -215,21 +257,21 @@ def package_details(pkg: dict, names: set[str]) -> str:
 
     def dependencies(items: list[str]) -> str:
         def dependency(item: str) -> str:
-            base = re.split(r"[<>=]", item, maxsplit=1)[0]
+            base = dependency_name(item)
             return link("#pkg-" + base, item) if base in names else html.escape(item)
 
         return ", ".join(dependency(item) for item in items)
 
+    command = f"<code>{html.escape(package_command(pkg))}</code>"
     if pkg["status"] == "published":
         field("Download", link(pkg["download_url"], pkg["filename"]) + f" ({pkg['size_human']})")
-        field("Install", f"<code>sudo xbps-install -S {html.escape(name)}</code>")
+        field("Install", command)
     else:
         if pkg["restricted"]:
             field("Availability", "Local build only (restricted)")
         else:
             field("Availability", "No binary in the latest release")
-        field("Build locally", f"<code>./xbps-src pkg {html.escape(name)}</code>"
-              ' &nbsp; <a href="#installation">Build instructions</a>')
+        field("Build locally", command + ' <a href="#installation">Build instructions</a>')
 
     for service in pkg["services"]:
         field("Enable runit service", f"<code>sudo ln -s /etc/sv/{html.escape(service)} /var/service/</code>")
@@ -237,19 +279,25 @@ def package_details(pkg: dict, names: set[str]) -> str:
     if pkg["notes"]:
         field("Notes", f'<pre class="notes">{html.escape(pkg["notes"])}</pre>')
 
+    field("Updated", updated_date(pkg))
     field("Architecture", html.escape(pkg["arch"]))
     field("License", html.escape(pkg["license"]))
     if pkg["homepage"]:
         field("Upstream", link(pkg["homepage"], pkg["homepage"]))
     if parent != name:
         field("Source package", link("#pkg-" + parent, parent))
-    field("Template", link(pkg["template_url"], f"srcpkgs/{parent}/template"))
+    if pkg["subpackages"]:
+        field("Subpackages", dependencies(pkg["subpackages"]))
+    history = link(f"{REPO_URL}/commits/main/srcpkgs/{parent}", "History")
+    field("Template", link(pkg["template_url"], f"srcpkgs/{parent}/template") + " &nbsp; " + history)
     if pkg["template_version"] != pkg["version"]:
         field("Template version", html.escape(pkg["template_version"]))
     if pkg["conflicts"]:
         field("Conflicts", dependencies(pkg["conflicts"]))
     if pkg["depends"]:
         field("Dependencies", dependencies(pkg["depends"]))
+    if pkg["required_by"]:
+        field("Required by", dependencies(pkg["required_by"]))
     if pkg["makedepends"]:
         field("Build dependencies", dependencies(pkg["makedepends"]))
 
@@ -261,7 +309,7 @@ def package_details(pkg: dict, names: set[str]) -> str:
 </article>"""
 
 
-def render_html(packages: list[dict[str, object]], tag: str, published_at: str) -> str:
+def render_html(packages: list[dict], tag: str, published_at: str) -> str:
     template = Template(Path(__file__).with_name("index.html").read_text(encoding="utf-8"))
     ordered = sorted(packages, key=lambda p: str(p["name"]).lower())
     names = {str(p["name"]) for p in packages}
@@ -270,14 +318,47 @@ def render_html(packages: list[dict[str, object]], tag: str, published_at: str) 
         release = "Latest release: " + link(f"{REPO_URL}/releases/tag/{tag}", published_at[:10] or tag)
     return template.substitute(
         repo=html.escape(REPO_URL),
-        title=html.escape(REPO_SLUG.split("/")[-1]),
+        title=html.escape(PROJECT),
         repository=html.escape(DOWNLOAD_BASE),
         fingerprint=KEY_FINGERPRINT,
         release=release,
         count=len(packages),
+        pending=(
+            '<option value="pending">Unpublished</option>'
+            if any(p["status"] == "pending" for p in packages) else ""
+        ),
         rows="\n".join(package_row(pkg) for pkg in ordered),
         details="\n".join(package_details(pkg, names) for pkg in ordered),
     )
+
+
+def write_feed(path: Path, packages: list[dict]) -> None:
+    # Atom requires a timestamp. Keep undated entries last and stable across builds.
+    unknown = "1970-01-01T00:00:00Z"
+
+    def timestamp(pkg: dict) -> datetime:
+        return datetime.fromisoformat((pkg["updated_at"] or unknown).replace("Z", "+00:00"))
+
+    ordered = sorted(packages, key=timestamp, reverse=True)
+    updated = (ordered and ordered[0]["updated_at"]) or datetime.now(timezone.utc).isoformat()
+    feed = ET.Element("feed", xmlns="http://www.w3.org/2005/Atom")
+    ET.SubElement(feed, "id").text = SITE_URL + "feed.xml"
+    ET.SubElement(feed, "title").text = f"{PROJECT} packages"
+    ET.SubElement(feed, "updated").text = updated
+    ET.SubElement(ET.SubElement(feed, "author"), "name").text = OWNER
+    ET.SubElement(feed, "link", rel="self", href=SITE_URL + "feed.xml")
+    ET.SubElement(feed, "link", href=SITE_URL)
+    for pkg in ordered:
+        entry = ET.SubElement(feed, "entry")
+        url = SITE_URL + "#pkg-" + pkg["name"]
+        ET.SubElement(entry, "id").text = url
+        ET.SubElement(entry, "title").text = f"{pkg['name']} {pkg['version']}"
+        ET.SubElement(entry, "link", href=url)
+        ET.SubElement(entry, "updated").text = pkg["updated_at"] or unknown
+        summary = (pkg["short_desc"], package_command(pkg), pkg["notes"])
+        ET.SubElement(entry, "summary").text = "\n\n".join(filter(None, summary))
+    ET.indent(feed)
+    ET.ElementTree(feed).write(path, encoding="utf-8", xml_declaration=True)
 
 
 def main() -> int:
@@ -285,6 +366,7 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     tag, published_at, assets = fetch_latest_release()
     packages = collect_packages(assets)
+    write_feed(out_dir / "feed.xml", packages)
     (out_dir / "index.html").write_text(render_html(packages, tag, published_at), encoding="utf-8")
     (out_dir / "packages.json").write_text(
         json.dumps(

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Packages – $title</title>
+<link rel="alternate" type="application/atom+xml" title="void-repo packages" href="feed.xml">
 <style>
 :root {
   color-scheme: light dark;
@@ -68,7 +69,8 @@ footer a + a { margin-left: 20px; }
 input, select, button { color: inherit; font: inherit; }
 button, select { cursor: pointer; }
 button { border: 0; padding: 0; background: none; }
-.search label { display: flex; align-items: center; position: relative; flex: 0 1 27em; }
+.search label { display: flex; align-items: center; }
+.search label:first-child { position: relative; flex: 0 1 27em; }
 .search svg { stroke-width: 1.5; position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
 input, select {
   height: 34px;
@@ -82,7 +84,23 @@ input::placeholder { color: var(--muted); opacity: 1; }
 select { padding-right: 1.2em; }
 .search button { padding: 5px 6px; color: var(--accent); }
 .search button:hover { text-decoration: underline; }
-output { margin-left: auto; font-variant-numeric: tabular-nums; }
+output { font-variant-numeric: tabular-nums; }
+.results { display: flex; gap: 16px; align-items: center; margin-left: auto; }
+.per-page { gap: 7px; font-size: 13px; color: var(--muted); }
+.per-page select { color: var(--ink); padding-right: 4px; }
+.pagination:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pagination button { padding: 6px; color: var(--accent); }
+.pagination button:hover:enabled { text-decoration: underline; }
+.pagination button:disabled { cursor: default; color: var(--muted); }
 
 table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 14px; }
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
@@ -109,14 +127,16 @@ tbody tr:hover, tbody tr:focus-within { background: var(--hover); }
 tbody tr:last-child td { border-color: var(--edge); }
 td { overflow-wrap: anywhere; }
 td:first-child { font-weight: 600; }
-td.version, td.arch, .download a { font: 12.5px/1.5 var(--mono); }
-td.download, td.arch, td.license { color: var(--muted); }
+td.version, td.arch, .download a, time { font: 12.5px/1.5 var(--mono); }
+time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.download, td.arch, td.license, td.updated { color: var(--muted); }
 td.download, td.license { font-size: 13px; }
 .download { text-align: right; white-space: nowrap; }
 th:first-child { width: 19%; }
 th.version { width: 16%; }
 th.arch { width: 6%; }
 th.license { width: 11%; }
+th.updated { width: 9%; }
 th.download { width: 9%; }
 
 /* Each package and the installation guide have a permanent fragment URL. */
@@ -154,6 +174,25 @@ dd pre.notes {
 }
 #installation p { max-width: 86ch; }
 #installation pre { max-width: 96ch; }
+.command { display: inline-flex; max-width: 100%; align-items: baseline; gap: 10px; }
+.copy {
+  flex: none;
+  width: 4em;
+  line-height: 24px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.copy:hover, .copy:focus-visible { color: var(--accent); text-decoration: underline; }
+#installation .command {
+  display: flex;
+  align-items: flex-start;
+  max-width: 52rem;
+  background: var(--heading);
+  margin: 12px 0;
+}
+#installation .command pre { margin: 0; flex: 1; padding-right: 0; }
+#installation .copy { margin: 7px 6px 0 0; }
 
 @media (max-width: 1220px) {
   .arch { display: none; }
@@ -169,17 +208,22 @@ dd pre.notes {
 @media (min-width: 801px) {
   td.version { white-space: nowrap; }
 }
+@media (max-width: 950px) {
+  .search label:first-child { flex: 1 1 210px; }
+}
 @media (max-width: 800px) {
-  .description { display: none; }
+  .description, .updated { display: none; }
   th:first-child { width: 43%; }
   th.version { width: auto; }
   th.download { width: 27%; }
   nav { gap: 16px; }
   .brand { margin-right: 0; }
-  .search label { flex: 1 1 210px; }
   dt { padding-left: 0; background: none; }
   dt, dd { padding-right: 4px; }
   dl { grid-template-columns: 32% 1fr; }
+}
+@media (max-width: 710px) {
+  .search label:first-child { flex-basis: 100%; }
 }
 @media (max-width: 600px) {
   nav, main, footer { width: calc(100% - 28px); }
@@ -189,7 +233,6 @@ dd pre.notes {
   main { margin-top: 18px; }
   h1 { font-size: 23px; }
   .search { margin: 14px 0 10px; gap: 8px; }
-  .search label { flex-basis: 100%; }
   input { font-size: 16px; }
   th, td { padding: 7px 5px; font-size: 13px; }
   td.version, .download a { font-size: 12px; }
@@ -198,6 +241,10 @@ dd pre.notes {
   pre { padding: 8px 10px; }
   code, pre { font-size: 12px; }
   .fingerprint { display: block; }
+}
+@media (max-width: 480px) {
+  #availability { flex: 1; }
+  .results { flex-basis: 100%; justify-content: space-between; }
 }
 </style>
 </head>
@@ -250,14 +297,26 @@ sudo xbps-install --repository=hostdir/binpkgs &lt;package&gt;</pre>
         </svg>
         <input type="search" id="q" name="q" aria-label="Search packages" placeholder="Search by name or description" spellcheck="false">
       </label>
-      <select aria-label="Availability" id="availability">
+      <select aria-label="Filter packages" id="availability" name="filter">
         <option value="">All packages</option>
         <option value="published">Published</option>
-        <option value="pending">Unpublished</option>
+        $pending
         <option value="local">Local only</option>
+        <option value="service">Has runit service</option>
+        <option value="notes">Has notes</option>
       </select>
       <button type="button">Reset</button>
-      <output for="q availability">$count packages</output>
+      <div class="results">
+        <output for="q availability">$count packages</output>
+        <label class="per-page">Per page
+          <select name="per" id="per">
+            <option>10</option>
+            <option selected>20</option>
+            <option>50</option>
+            <option value="all">All</option>
+          </select>
+        </label>
+      </div>
     </div>
     <table aria-label="Package index">
       <thead>
@@ -267,6 +326,7 @@ sudo xbps-install --repository=hostdir/binpkgs &lt;package&gt;</pre>
           <th scope="col" class="description">Description</th>
           <th scope="col" class="arch">Arch</th>
           <th scope="col" class="license">License</th>
+          <th scope="col" class="updated">Updated</th>
           <th scope="col" class="download">Download</th>
         </tr>
       </thead>
@@ -275,32 +335,75 @@ sudo xbps-install --repository=hostdir/binpkgs &lt;package&gt;</pre>
       </tbody>
     </table>
     <p id="empty" hidden>No matching packages.</p>
+    <div class="pagination" role="navigation" aria-label="Package pages" hidden>
+      <button type="button" id="previous">Previous</button>
+      <span aria-live="polite"></span>
+      <button type="button" id="next">Next</button>
+    </div>
   </section>
 </main>
 <footer>
   <span>$release</span>
-  <span><a href="$repo/actions">Build logs</a><a href="packages.json">packages.json</a></span>
+  <span><a href="$repo/actions">Build logs</a><a href="packages.json">packages.json</a><a href="feed.xml">Atom feed</a></span>
 </footer>
 <script>
 const search = document.querySelector(".search");
 const query = document.getElementById("q");
 const availability = document.getElementById("availability");
+const perPage = document.getElementById("per");
+const pagination = document.querySelector(".pagination");
+const previous = document.getElementById("previous");
+const next = document.getElementById("next");
+let page = 1;
 const body = document.querySelector("tbody");
 const rows = Array.from(body.rows);
 const headers = document.querySelectorAll("th");
 const collator = new Intl.Collator("en", {numeric: true, sensitivity: "base"});
 
-function filter() {
+function renderPage(requested = 1) {
   const terms = query.value.toLowerCase().trim().split(/\s+/);
-  let count = 0;
-  for (const row of rows) {
+  const value = availability.value;
+  const matches = rows.filter(row => {
     const text = row.textContent.toLowerCase();
-    row.hidden = (availability.value && row.dataset.status !== availability.value)
-      || !terms.every(term => text.includes(term));
-    if (!row.hidden) count++;
-  }
+    const included = !value || row.dataset.status === value || row.hasAttribute("data-" + value);
+    return included && terms.every(term => text.includes(term));
+  });
+  const count = matches.length;
+  const size = perPage.value === "all" ? Math.max(count, 1) : Number(perPage.value);
+  const pages = Math.max(1, Math.ceil(count / size));
+  page = Math.min(pages, Math.max(1, requested));
+  const visible = new Set(matches.slice((page - 1) * size, page * size));
+  for (const row of rows) row.hidden = !visible.has(row);
   search.querySelector("output").textContent = count + (count === 1 ? " package" : " packages");
   document.getElementById("empty").hidden = count !== 0;
+  pagination.hidden = pages === 1;
+  pagination.querySelector("span").textContent = "Page " + page + " of " + pages;
+  previous.disabled = page === 1;
+  next.disabled = page === pages;
+}
+
+function restoreSearch() {
+  const params = new URLSearchParams(location.search);
+  query.value = params.get("q") || "";
+  availability.value = params.get("filter") || "";
+  if (availability.selectedIndex < 0) availability.selectedIndex = 0;
+  let saved;
+  try { saved = localStorage.getItem("packagesPerPage"); } catch {}
+  perPage.value = params.get("per") || saved || "20";
+  if (perPage.selectedIndex < 0) perPage.value = "20";
+  renderPage(parseInt(params.get("page"), 10) || 1);
+}
+
+function updateSearch(requested = 1) {
+  renderPage(requested);
+  const url = new URL(location.href);
+  for (const control of [query, availability, perPage]) {
+    if (control.value) url.searchParams.set(control.name, control.value);
+    else url.searchParams.delete(control.name);
+  }
+  if (page > 1) url.searchParams.set("page", page);
+  else url.searchParams.delete("page");
+  history.replaceState(null, "", url);
 }
 
 function sortBy(header) {
@@ -310,12 +413,19 @@ function sortBy(header) {
   const column = header.cellIndex;
   rows.sort((a, b) => {
     const x = a.cells[column], y = b.cells[column];
-    const order = x.dataset.size !== undefined
-      ? Number(x.dataset.size) - Number(y.dataset.size)
-      : collator.compare(x.textContent, y.textContent);
+    let order;
+    if (x.dataset.updated !== undefined) {
+      if (!x.dataset.updated || !y.dataset.updated) return Number(!x.dataset.updated) - Number(!y.dataset.updated);
+      order = Date.parse(x.dataset.updated) - Date.parse(y.dataset.updated);
+    } else if (x.dataset.size !== undefined) {
+      order = Number(x.dataset.size) - Number(y.dataset.size);
+    } else {
+      order = collator.compare(x.textContent, y.textContent);
+    }
     return ascending ? order : -order;
   });
   body.append(...rows);
+  updateSearch();
 }
 
 for (const header of headers) {
@@ -327,22 +437,67 @@ for (const header of headers) {
 }
 headers[0].setAttribute("aria-sort", "ascending");
 search.hidden = false;
-query.value = new URLSearchParams(location.search).get("q") || "";
-search.addEventListener("input", filter);
+restoreSearch();
+window.addEventListener("popstate", restoreSearch);
+query.addEventListener("input", () => updateSearch());
+availability.addEventListener("change", () => updateSearch());
+perPage.addEventListener("change", () => {
+  try { localStorage.setItem("packagesPerPage", perPage.value); } catch {}
+  updateSearch();
+});
+function changePage(requested) {
+  updateSearch(requested);
+  if (search.getBoundingClientRect().top < 0) search.scrollIntoView();
+}
+previous.addEventListener("click", () => changePage(page - 1));
+next.addEventListener("click", () => changePage(page + 1));
 search.querySelector("button").addEventListener("click", () => {
   query.value = availability.value = "";
-  filter();
+  updateSearch();
   query.focus();
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey
-      && event.target !== query && search.offsetWidth) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return;
+  if (event.key === "/" && !event.target.matches("input, select, textarea")
+      && !event.target.isContentEditable && search.offsetWidth) {
     event.preventDefault();
-    query.select();
     query.focus();
+    query.select();
+  } else if (event.key === "Escape" && event.target === query) {
+    event.preventDefault();
+    if (query.value) {
+      query.value = "";
+      updateSearch();
+    } else {
+      query.blur();
+    }
   }
 });
-filter();
+
+if (navigator.clipboard?.writeText) {
+  for (const command of document.querySelectorAll("#installation pre, dd > code")) {
+    const wrapper = document.createElement(command.matches("pre") ? "div" : "span");
+    wrapper.className = "command";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy";
+    button.textContent = "Copy";
+    button.setAttribute("aria-live", "polite");
+    let timer;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(command.textContent);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Failed";
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = "Copy"; }, 1600);
+    });
+    command.replaceWith(wrapper);
+    wrapper.append(command, button);
+  }
+}
 
 const siteTitle = document.querySelector(".brand").textContent.trim();
 function updateNavigation() {
@@ -351,7 +506,8 @@ function updateNavigation() {
     if (anchor.hash === active) anchor.setAttribute("aria-current", "location");
     else anchor.removeAttribute("aria-current");
   }
-  const heading = document.querySelector("article:target h1") || document.querySelector("#packages h1");
+  const target = document.getElementById(location.hash.slice(1));
+  const heading = target?.querySelector("h1") || document.querySelector("#packages h1");
   document.title = heading.textContent + " – " + siteTitle;
 }
 window.addEventListener("hashchange", updateNavigation);

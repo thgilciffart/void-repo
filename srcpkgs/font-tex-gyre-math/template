@@ -1,0 +1,40 @@
+# Template file for 'font-tex-gyre-math'
+pkgname=font-tex-gyre-math
+version=20160519
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+hostmakedepends="unzip"
+depends="font-util"
+font_dirs="/usr/share/fonts/OTF"
+short_desc="TeX Gyre OpenType math fonts (Bonum, DejaVu, Pagella, Schola, Termes)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="custom:GFL"
+homepage="https://www.gust.org.pl/projects/e-foundry/tg-math"
+distfiles="https://www.gust.org.pl/projects/e-foundry/tg-math/download/texgyrebonum-math-1005.zip
+ https://www.gust.org.pl/projects/e-foundry/tex-gyre-dejavu-math/download/texgyredejavu-math-1106.zip
+ https://www.gust.org.pl/projects/e-foundry/tg-math/download/texgyrepagella-math-1632.zip
+ https://www.gust.org.pl/projects/e-foundry/tg-math/download/texgyreschola-math-1533.zip
+ https://www.gust.org.pl/projects/e-foundry/tg-math/download/texgyretermes-math-1543.zip"
+checksum="8f8dc6f52ff838201f581f20b4ab634508e6d4b1e2745fe5d6b7732e1df73290
+ 57d2ffba9fd4871cfcdbb941ae1309fac482f30e56ef7b78943e0f7f450af5e1
+ 68a9c0ce195915334673960b13a281f24d31a8ae380454a0e35652dba506d474
+ 53560861144138e25f89f1f487126d21c81c5086364ffcf2c8e5e46e37ebbe00
+ 5875b39d3987cbe4258e5933a2292fbece870177053c5a8f495492769e2d4bb2"
+skip_extraction="texgyrebonum-math-1005.zip texgyredejavu-math-1106.zip
+ texgyrepagella-math-1632.zip texgyreschola-math-1533.zip
+ texgyretermes-math-1543.zip"
+
+do_extract() {
+	local f
+	for f in ${skip_extraction}; do
+		unzip -q "${XBPS_SRCDISTDIR}/${pkgname}-${version}/${f}"
+	done
+}
+
+do_install() {
+	vmkdir usr/share/fonts/OTF
+	vcopy "texgyre*-math-*/opentype/*.otf" usr/share/fonts/OTF
+	vlicense texgyrebonum-math-1005/doc/GUST-FONT-LICENSE.txt
+	vlicense texgyredejavu-math-1106/doc/LICENSE-DejaVu.txt
+}

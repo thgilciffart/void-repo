@@ -89,6 +89,8 @@ jobs:
           t3-code|t3-code|ubuntu-latest
           t3-code-nightly|t3-code-nightly|ubuntu-latest
           font-maple-mono|font-maple-mono|ubuntu-latest
+          font-stix-two|font-stix-two|ubuntu-latest
+          font-tex-gyre-math|font-tex-gyre-math|ubuntu-latest
           vesktop|vesktop|ubuntu-latest
           ladybird|ladybird|ubuntu-latest
           elaris|elaris|ubuntu-latest
@@ -211,10 +213,12 @@ jobs:
       - run: |
           install -d -o builder /void-packages
           sudo -u builder env HOME=/tmp "$PWD/build.sh" ${{ matrix.packages }}
+          mkdir -p "/tmp/out/pkg-${{ matrix.name }}"
+          cp /void-packages/hostdir/binpkgs/*.xbps "/tmp/out/pkg-${{ matrix.name }}/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pkg-${{ matrix.name }}
-          path: /void-packages/hostdir/binpkgs/*.xbps
+          path: /tmp/out
           if-no-files-found: error
           retention-days: 1
 
@@ -241,6 +245,7 @@ jobs:
         with:
           pattern: pkg-*
           path: artifacts
+          merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -364,8 +369,28 @@ jobs:
                 --latest \
                 packages/*
             else
-              gh release upload "$RELEASE_TAG" packages/*.xbps packages/*.xbps.sig2 --clobber
-              gh release upload "$RELEASE_TAG" packages/x86_64-repodata packages/manifest.txt --clobber
+              upload_file() {
+                for try in 1 2 3; do
+                  if gh release upload "$RELEASE_TAG" "$1" --clobber; then
+                    return 0
+                  fi
+                  echo "Retry $try uploading $1..."
+                  sleep $((try * 3))
+                done
+                return 1
+              }
+              for f in packages/*.xbps; do
+                [ -f "$f" ] || continue
+                bn=$(basename "$f")
+                if grep -qxF "$bn" /tmp/new-files.txt || ! grep -qxF "$bn" /tmp/existing-assets.txt; then
+                  upload_file "$f"
+                fi
+                if grep -qxF "$bn" /tmp/new-files.txt || ! grep -qxF "${bn}.sig2" /tmp/existing-assets.txt; then
+                  upload_file "${f}.sig2"
+                fi
+              done
+              upload_file packages/x86_64-repodata
+              upload_file packages/manifest.txt
               # Prune any old assets no longer in packages/
               ls packages > /tmp/keep-assets.txt
               while read -r asset; do
@@ -383,8 +408,22 @@ jobs:
             cp /tmp/final-manifest.txt packages/manifest.txt
 
             # Atomic-safe upload order: new .xbps + .sig2 first, then repodata + manifest.
-            gh release upload "$RELEASE_TAG" packages/*.xbps packages/*.xbps.sig2 --clobber
-            gh release upload "$RELEASE_TAG" packages/x86_64-repodata packages/manifest.txt --clobber
+            upload_file() {
+              for try in 1 2 3; do
+                if gh release upload "$RELEASE_TAG" "$1" --clobber; then
+                  return 0
+                fi
+                echo "Retry $try uploading $1..."
+                sleep $((try * 3))
+              done
+              return 1
+            }
+            for f in packages/*.xbps packages/*.xbps.sig2; do
+              [ -f "$f" ] || continue
+              upload_file "$f"
+            done
+            upload_file packages/x86_64-repodata
+            upload_file packages/manifest.txt
 
             # Delete only superseded versions of the packages we just rebuilt.
             while read -r asset; do

@@ -1,0 +1,29 @@
+# Template file for 'font-cambria'
+pkgname=font-cambria
+version=5.96
+revision=1
+create_wrksrc=yes
+hostmakedepends="7zip"
+depends="font-util"
+font_dirs="/usr/share/fonts/TTF"
+short_desc="Microsoft Cambria and Cambria Math fonts (local build only)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="custom:Microsoft"
+homepage="https://learn.microsoft.com/en-us/typography/font-list/cambria"
+distfiles="https://archive.org/download/PowerPointViewer_201801/PowerPointViewer.exe"
+checksum=249473568eba7a1e4f95498acba594e0f42e6581add4dead70c1dfb908a09423
+skip_extraction="PowerPointViewer.exe"
+restricted=yes
+
+do_extract() {
+	7z x -y "${XBPS_SRCDISTDIR}/${pkgname}-${version}/PowerPointViewer.exe" EULA ppviewer.cab >/dev/null
+	7z x -y ppviewer.cab CAMBRIA.TTC CAMBRIAB.TTF CAMBRIAI.TTF CAMBRIAZ.TTF >/dev/null
+}
+
+do_install() {
+	vinstall CAMBRIA.TTC 644 usr/share/fonts/TTF cambria.ttc
+	vinstall CAMBRIAB.TTF 644 usr/share/fonts/TTF cambriab.ttf
+	vinstall CAMBRIAI.TTF 644 usr/share/fonts/TTF cambriai.ttf
+	vinstall CAMBRIAZ.TTF 644 usr/share/fonts/TTF cambriaz.ttf
+	vlicense EULA
+}

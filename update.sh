@@ -132,6 +132,23 @@ look_maple_mono() {
 	echo "font-maple-mono: $now -> $new"; changed=1
 }
 
+look_stix_two() {
+	t=srcpkgs/font-stix-two/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(ask "stipub/stixfonts/releases/latest" \
+		| sed -n 's/^ *"tag_name": *"v\([0-9][0-9a-zA-Z.]*\)".*/\1/p' | head -1)
+	case $new in ''|*[!0-9a-zA-Z.]*) echo "font-stix-two: no version in \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "font-stix-two: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/stix-two.tar.gz \
+		"https://github.com/stipub/stixfonts/archive/refs/tags/v${new}.tar.gz" \
+		|| { rm -f /tmp/stix-two.tar.gz; return 1; }
+	sum=$(sha256sum /tmp/stix-two.tar.gz | cut -d' ' -f1); rm -f /tmp/stix-two.tar.gz
+	valid_sha256 "$sum" || { echo "font-stix-two: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "font-stix-two: $now -> $new"; changed=1
+}
+
 look_t3_code() {
 	t=srcpkgs/t3-code/template
 	[ -f "$t" ] || return 0
@@ -329,6 +346,7 @@ run_check look_helium_loft
 run_check look_helium
 run_check look_bitwarden
 run_check look_maple_mono
+run_check look_stix_two
 run_check look_t3_code
 run_check look_t3_code_nightly
 run_check look_cider
