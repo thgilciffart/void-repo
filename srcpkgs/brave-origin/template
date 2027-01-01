@@ -1,0 +1,38 @@
+# Template file for 'brave-origin'
+pkgname=brave-origin
+version=1.101.68
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core ca-certificates dbus desktop-file-utils
+ eudev-libudev gtk+3 hicolor-icon-theme libcups libcurl libdrm
+ liberation-fonts-ttf libnotify libpulseaudio libva libxkbcommon
+ libXScrnSaver mesa nspr nss vulkan-loader xdg-utils"
+short_desc="Minimal privacy-focused Brave browser with Shields and no extra features"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="MPL-2.0"
+homepage="https://brave.com"
+distfiles="https://github.com/brave/brave-browser/releases/download/v${version}/brave-origin_${version}_amd64.deb"
+checksum=aa5b7f432e1584df906a6161a3146b307337cd108d0a364e1c1afa2ad00c86cf
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy opt /
+	vcopy usr /
+	rm -rf "${DESTDIR}/etc/cron.daily" \
+		"${DESTDIR}/opt/brave.com/brave-origin/cron" \
+		"${DESTDIR}/usr/share/doc" \
+		"${DESTDIR}/usr/share/man" \
+		"${DESTDIR}/usr/share/appdata" \
+		"${DESTDIR}/usr/share/gnome-control-center"
+	for size in 16 24 32 48 64 128 256; do
+		vinstall "opt/brave.com/brave-origin/product_logo_${size}.png" 644 \
+			"usr/share/icons/hicolor/${size}x${size}/apps" brave-origin.png
+	done
+	vmkdir usr/bin
+	ln -sf /opt/brave.com/brave-origin/brave-origin "${DESTDIR}/usr/bin/brave-origin"
+	vlicense opt/brave.com/brave-origin/LICENSE
+}

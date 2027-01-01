@@ -1,0 +1,39 @@
+# Template file for 'brave'
+pkgname=brave
+version=1.101.68
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core ca-certificates dbus desktop-file-utils
+ eudev-libudev gtk+3 hicolor-icon-theme libcups libcurl libdrm
+ liberation-fonts-ttf libnotify libpulseaudio libva libxkbcommon
+ libXScrnSaver mesa nspr nss vulkan-loader xdg-utils"
+short_desc="Privacy-focused web browser with built-in ad and tracker blocking"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="MPL-2.0"
+homepage="https://brave.com"
+distfiles="https://github.com/brave/brave-browser/releases/download/v${version}/brave-browser_${version}_amd64.deb"
+checksum=b42cd44a50005c4bae9779ce6376051336722da3de0672fb5260d9c472a0cb25
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy opt /
+	vcopy usr /
+	rm -rf "${DESTDIR}/etc/cron.daily" \
+		"${DESTDIR}/opt/brave.com/brave/cron" \
+		"${DESTDIR}/usr/share/doc" \
+		"${DESTDIR}/usr/share/man" \
+		"${DESTDIR}/usr/share/appdata" \
+		"${DESTDIR}/usr/share/gnome-control-center"
+	for size in 16 24 32 48 64 128 256; do
+		vinstall "opt/brave.com/brave/product_logo_${size}.png" 644 \
+			"usr/share/icons/hicolor/${size}x${size}/apps" brave-browser.png
+	done
+	vmkdir usr/bin
+	ln -sf /opt/brave.com/brave/brave-browser "${DESTDIR}/usr/bin/brave-browser"
+	ln -sf brave-browser "${DESTDIR}/usr/bin/brave"
+	vlicense opt/brave.com/brave/LICENSE
+}

@@ -1,0 +1,25 @@
+# Template file for 'elaris'
+pkgname=elaris
+version=0.4.0
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="ca-certificates desktop-file-utils fontconfig glib hicolor-icon-theme
+ libdrm libpipewire libpulseaudio libX11 libXcursor libXi libXrandr
+ libxkbcommon libxkbcommon-x11 mesa vulkan-loader wayland xdg-utils"
+short_desc="Desktop web browser powered by Ladybird"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-only"
+homepage="https://elarisbrowser.com"
+distfiles="https://github.com/obliqueco/elaris/releases/download/v${version}/Elaris-${version}-linux-x86_64.deb"
+checksum=9711a3943d91ff2f00d05b831cd7640f0272b73ae6756d0c80802378d900cc13
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy usr /
+	vlicense usr/share/doc/elaris/copyright LICENSE
+	rm -rf "${DESTDIR}/usr/share/doc"
+}

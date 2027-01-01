@@ -1,0 +1,54 @@
+# Template file for 'ladybird'
+pkgname=ladybird
+version=2026.53.1
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+hostmakedepends="squashfs-tools brotli"
+depends="ca-certificates desktop-file-utils fontconfig hicolor-icon-theme
+ libdrm libglvnd libgpg-error libpipewire libX11 libxcb mesa vulkan-loader
+ wayland xdg-utils zlib"
+short_desc="Truly independent web browser"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="BSD-2-Clause"
+homepage="https://ladybird.org"
+distfiles="https://download.ladybird.org/linux/${version}/ladybird-${version}-Linux-x86_64.AppImage"
+checksum=d2ed57842f116037c9009bb205bc0153a6bb4aa241362e04ce22238d80bbab1e
+skip_extraction="ladybird-${version}-Linux-x86_64.AppImage"
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_extract() {
+	local appimage="${XBPS_SRCDISTDIR}/${pkgname}-${version}/ladybird-${version}-Linux-x86_64.AppImage"
+	local offset
+	offset=$(readelf -h "${appimage}" | awk '
+		/Start of section headers:/ { shoff = $5 }
+		/Size of section headers:/ { shentsize = $5 }
+		/Number of section headers:/ { shnum = $5 }
+		END { print shoff + shentsize * shnum }
+	')
+	unsquashfs -o "${offset}" -d squashfs-root "${appimage}"
+}
+
+do_install() {
+	vmkdir opt/ladybird
+	vcopy squashfs-root/. opt/ladybird
+	vmkdir usr/bin
+	ln -s /opt/ladybird/AppRun "${DESTDIR}/usr/bin/ladybird"
+	vinstall squashfs-root/usr/share/applications/org.ladybird.Ladybird.desktop 644 usr/share/applications
+	if [ -f squashfs-root/usr/share/metainfo/org.ladybird.Ladybird.metainfo.xml ]; then
+		vinstall squashfs-root/usr/share/metainfo/org.ladybird.Ladybird.metainfo.xml 644 usr/share/metainfo
+	fi
+	vmkdir usr/share/icons
+	vcopy squashfs-root/usr/share/icons/hicolor usr/share/icons
+	find "${DESTDIR}/usr/share/icons/hicolor" -type d -empty -delete
+	if [ ! -f "${DESTDIR}/usr/share/icons/hicolor/scalable/apps/org.ladybird.Ladybird.svg" ] && [ -f squashfs-root/org.ladybird.Ladybird.svg ]; then
+		vinstall squashfs-root/org.ladybird.Ladybird.svg 644 usr/share/icons/hicolor/scalable/apps
+	fi
+	if [ -f squashfs-root/usr/share/Lagom/ladybird/LICENSES.txt.br ]; then
+		brotli -dc squashfs-root/usr/share/Lagom/ladybird/LICENSES.txt.br > LICENSE
+		vlicense LICENSE
+	fi
+}

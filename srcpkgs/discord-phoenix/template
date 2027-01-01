@@ -1,0 +1,28 @@
+# Template file for 'discord-phoenix'
+pkgname=discord-phoenix
+version=0.1.0.beta.3.3
+revision=1
+_tag="v0.1.0-beta.3.3"
+_deb_ver="0.1.0.beta.3.3"
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib ca-certificates desktop-file-utils fontconfig
+ hicolor-icon-theme libxcb libxkbcommon libxkbcommon-x11 openssl opus
+ vulkan-loader wayland xdg-utils"
+short_desc="Unofficial native Discord client written in Rust with GPUI"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="Apache-2.0, MIT"
+homepage="https://github.com/RoxasYTB/project-phoenix"
+distfiles="https://github.com/RoxasYTB/project-phoenix/releases/download/${_tag}/discord-phoenix_${_deb_ver}_amd64.deb"
+checksum=01b7db77ebb523f010fe6c14cbc9aaff26bfd18d99ddf14f45c263889a6b4038
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy usr /
+	vlicense usr/share/doc/discord-phoenix/LICENSE-APACHE
+	vlicense usr/share/doc/discord-phoenix/LICENSE-MIT
+	rm -rf "${DESTDIR}/usr/share/doc"
+}

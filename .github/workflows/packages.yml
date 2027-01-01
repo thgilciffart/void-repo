@@ -84,10 +84,16 @@ jobs:
           macchina|macchina|blacksmith-4vcpu-ubuntu-2404
           ly|ly|blacksmith-4vcpu-ubuntu-2404
           helium-loft|helium-loft|ubuntu-latest
+          helium|helium|ubuntu-latest
           bitwarden|bitwarden|ubuntu-latest
           t3-code|t3-code|ubuntu-latest
           t3-code-nightly|t3-code-nightly|ubuntu-latest
           font-maple-mono|font-maple-mono|ubuntu-latest
+          discord-phoenix|discord-phoenix|ubuntu-latest
+          ladybird|ladybird|ubuntu-latest
+          elaris|elaris|ubuntu-latest
+          brave|brave|ubuntu-latest
+          brave-origin|brave-origin|ubuntu-latest
           proton-vpn|python3-proton-core python3-proton-keyring-linux python3-proton-vpn-api-core proton-vpn-daemon proton-vpn-cli proton-vpn-gtk-app|blacksmith-4vcpu-ubuntu-2404
           EOF
           }

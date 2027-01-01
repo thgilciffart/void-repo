@@ -1,0 +1,35 @@
+# Template file for 'helium'
+pkgname=helium
+version=0.23.4.1
+revision=1
+archs="x86_64"
+wrksrc="helium-${version}-x86_64_linux"
+conflicts="helium-loft>=0"
+depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
+ libcups libdrm libnotify libpulseaudio libva libXScrnSaver mesa nss xdg-utils"
+short_desc="Private, fast, and honest Chromium-based web browser"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-only"
+homepage="https://helium.computer"
+distfiles="https://github.com/imputnet/helium-linux/releases/download/${version}/helium-${version}-x86_64_linux.tar.xz"
+checksum=05ecfa04c5a3297046156afccb72c3962d2108fa46d9566399e03a763d3fd3fa
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vmkdir opt/helium-browser-bin
+	vcopy . opt/helium-browser-bin
+	vmkdir usr/bin
+	ln -s /opt/helium-browser-bin/helium-wrapper "${DESTDIR}/usr/bin/helium-browser"
+	ln -s helium-browser "${DESTDIR}/usr/bin/helium"
+	vmkdir usr/share/applications
+	sed -E 's/^(Exec|Icon)=helium/&-browser/' helium.desktop \
+		> "${DESTDIR}/usr/share/applications/helium.desktop"
+	chmod 644 "${DESTDIR}/usr/share/applications/helium.desktop"
+	vinstall product_logo_256.png 644 usr/share/icons/hicolor/256x256/apps helium-browser.png
+	rm -f "${DESTDIR}"/opt/helium-browser-bin/apparmor.cfg \
+		"${DESTDIR}"/opt/helium-browser-bin/chromedriver \
+		"${DESTDIR}"/opt/helium-browser-bin/helium.desktop
+}

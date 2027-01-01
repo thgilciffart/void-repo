@@ -1,11 +1,12 @@
 # Template file for 'helium-loft'
 pkgname=helium-loft
 version=0.23.4.1.6
-revision=1
+revision=2
 _ver=0.23.4.1
 _tag=0.23.4.1-6
 archs="x86_64"
 wrksrc="helium-loft-${_ver}-x86_64_linux"
+conflicts="helium>=0"
 depends="alsa-lib at-spi2-core dbus desktop-file-utils gtk+3 hicolor-icon-theme
  libcups libdrm libnotify libpulseaudio libva libXScrnSaver mesa nss xdg-utils"
 short_desc="Helium browser fork with spaces, themes, and a vertical sidebar"

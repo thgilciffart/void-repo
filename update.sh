@@ -3,6 +3,10 @@ set -e
 cd "$(dirname "$0")"
 
 newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$2" ]; }
+valid_sha256() {
+	case $1 in ''|*[!0-9a-f]*) return 1;; esac
+	[ "${#1}" -eq 64 ]
+}
 ask() { curl -sS ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/$1"; }
 latest_tag() {
 	new=$(ask "$1/releases/latest" | sed -n 's/^ *"tag_name": *"v\([^"]*\)".*/\1/p')
@@ -174,6 +178,115 @@ look_cider() {
 	echo "cider: $now -> $new"; changed=1
 }
 
+look_helium() {
+	t=srcpkgs/helium/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(ask "imputnet/helium-linux/releases/latest" \
+		| sed -n 's/^ *"tag_name": *"\([0-9][0-9.]*\)".*/\1/p' | head -1)
+	case $new in ''|*[!0-9.]*) echo "helium: no version in \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "helium: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/helium-linux.tar.xz \
+		"https://github.com/imputnet/helium-linux/releases/download/${new}/helium-${new}-x86_64_linux.tar.xz" \
+		|| { rm -f /tmp/helium-linux.tar.xz; return 1; }
+	sum=$(sha256sum /tmp/helium-linux.tar.xz | cut -d' ' -f1); rm -f /tmp/helium-linux.tar.xz
+	valid_sha256 "$sum" || { echo "helium: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "helium: $now -> $new"; changed=1
+}
+
+look_discord_phoenix() {
+	t=srcpkgs/discord-phoenix/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	json=$(ask "RoxasYTB/project-phoenix/releases?per_page=20") || return 1
+	info=$(printf '%s' "$json" | python3 -c '
+import json, re, sys
+for rel in json.load(sys.stdin):
+    if rel.get("draft"):
+        continue
+    tag = rel.get("tag_name", "")
+    for a in rel.get("assets", []):
+        m = re.fullmatch(r"discord-phoenix_(.+)_amd64\.deb", a.get("name", ""))
+        if m and tag:
+            print(tag, m.group(1))
+            sys.exit(0)
+') || return 1
+	tag=${info%% *}
+	deb_ver=${info#* }
+	[ -n "$tag" ] && [ -n "$deb_ver" ] && [ "$tag" != "$info" ] || { echo "discord-phoenix: no release with amd64 .deb" >&2; return 1; }
+	case $tag in *[!0-9a-zA-Z._+-]*) echo "discord-phoenix: invalid tag \"$tag\"" >&2; return 1;; esac
+	case $deb_ver in *[!0-9a-zA-Z._+~-]*) echo "discord-phoenix: invalid deb version \"$deb_ver\"" >&2; return 1;; esac
+	new=$(printf '%s' "${tag#v}" | tr '-' '.')
+	case $new in ''|*[!0-9a-zA-Z.]*) echo "discord-phoenix: invalid version \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "discord-phoenix: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/discord-phoenix.deb \
+		"https://github.com/RoxasYTB/project-phoenix/releases/download/${tag}/discord-phoenix_${deb_ver}_amd64.deb" \
+		|| { rm -f /tmp/discord-phoenix.deb; return 1; }
+	sum=$(sha256sum /tmp/discord-phoenix.deb | cut -d' ' -f1); rm -f /tmp/discord-phoenix.deb
+	valid_sha256 "$sum" || { echo "discord-phoenix: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^_tag=.*/_tag=\"$tag\"/; s/^_deb_ver=.*/_deb_ver=\"$deb_ver\"/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "discord-phoenix: $now -> $new"; changed=1
+}
+
+look_ladybird() {
+	t=srcpkgs/ladybird/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	json=$(curl -fsSL "https://download.ladybird.org/releases.json") || return 1
+	info=$(printf '%s' "$json" | python3 -c '
+import json, sys
+rel = json.load(sys.stdin)["releases"][0]
+ver = rel["version"]
+for dl in rel.get("downloads", []):
+    if dl.get("platform") == "Linux" and dl.get("architecture") == "x86_64" and dl.get("name", "").endswith(".AppImage"):
+        print(ver, dl["sha256"].lower())
+        sys.exit(0)
+') || return 1
+	new=${info%% *}
+	sum=${info#* }
+	[ -n "$new" ] && [ -n "$sum" ] && [ "$new" != "$info" ] || { echo "ladybird: no Linux x86_64 AppImage in releases.json" >&2; return 1; }
+	case $new in ''|*[!0-9.]*) echo "ladybird: no version in \"$new\"" >&2; return 1;; esac
+	valid_sha256 "$sum" || { echo "ladybird: invalid sha256 \"$sum\"" >&2; return 1; }
+	if ! newer "$now" "$new"; then echo "ladybird: $now is the newest"; return; fi
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "ladybird: $now -> $new"; changed=1
+}
+
+look_elaris() {
+	t=srcpkgs/elaris/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(ask "obliqueco/elaris/releases/latest" \
+		| sed -n 's/^ *"tag_name": *"v\([0-9][0-9.]*\)".*/\1/p' | head -1)
+	case $new in ''|*[!0-9.]*) echo "elaris: no version in \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "elaris: $now is the newest"; return; fi
+	raw=$(curl -fsSL "https://github.com/obliqueco/elaris/releases/download/v${new}/Elaris-${new}-linux-x86_64.deb.sha256") || return 1
+	sum=$(printf '%s\n' "$raw" | awk '{print tolower($1); exit}')
+	valid_sha256 "$sum" || { echo "elaris: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "elaris: $now -> $new"; changed=1
+}
+
+look_brave_pkg() {
+	pkg=$1; prefix=$2
+	t=srcpkgs/$pkg/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(ask "brave/brave-browser/releases/latest" \
+		| sed -n 's/^ *"tag_name": *"v\([0-9][0-9.]*\)".*/\1/p' | head -1)
+	case $new in ''|*[!0-9.]*) echo "$pkg: no version in \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "$pkg: $now is the newest"; return; fi
+	raw=$(curl -fsSL "https://github.com/brave/brave-browser/releases/download/v${new}/${prefix}_${new}_amd64.deb.sha256") || return 1
+	sum=$(printf '%s\n' "$raw" | awk '{print tolower($1); exit}')
+	valid_sha256 "$sum" || { echo "$pkg: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "$pkg: $now -> $new"; changed=1
+}
+
+look_brave() { look_brave_pkg brave brave-browser; }
+look_brave_origin() { look_brave_pkg brave-origin brave-origin; }
+
 changed=
 run_check() { "$@" || echo "warning: $* failed; keeping current version" >&2; }
 run_check look netbird netbirdio/netbird
@@ -182,11 +295,17 @@ run_check look wallpix thgilciffart2/wallpix
 run_check look macchina Macchina-CLI/macchina
 run_check look_ly
 run_check look_helium_loft
+run_check look_helium
 run_check look_bitwarden
 run_check look_maple_mono
 run_check look_t3_code
 run_check look_t3_code_nightly
 run_check look_cider
+run_check look_discord_phoenix
+run_check look_ladybird
+run_check look_elaris
+run_check look_brave
+run_check look_brave_origin
 run_check look python3-proton-core ProtonVPN/python-proton-core
 run_check look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
 run_check look_proton_api_core
