@@ -246,7 +246,7 @@ jobs:
           PREV_MANIFEST_B64: ${{ needs.versions.outputs.prev_manifest }}
           ACTIVE_GROUPS: ${{ needs.versions.outputs.active_groups }}
         run: |
-          set -euo pipefail
+          set -eu
           mkdir -p built packages
 
           printf '%s' "$MANIFEST_B64" | base64 -d > /tmp/new-manifest.txt
