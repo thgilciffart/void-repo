@@ -89,7 +89,7 @@ jobs:
           t3-code|t3-code|ubuntu-latest
           t3-code-nightly|t3-code-nightly|ubuntu-latest
           font-maple-mono|font-maple-mono|ubuntu-latest
-          discord-phoenix|discord-phoenix|ubuntu-latest
+          vesktop|vesktop|ubuntu-latest
           ladybird|ladybird|ubuntu-latest
           elaris|elaris|ubuntu-latest
           brave|brave|ubuntu-latest
@@ -328,12 +328,17 @@ jobs:
               gh release download --pattern '*.xbps' -D prev 2>/dev/null || true
             fi
 
-            # Build allowed package set (including subpackages) from active srcpkgs/ entries.
+            # Build allowed package set (including subpackages) from active groups() entries.
             : > /tmp/allowed-pkgs.txt
             for entry in srcpkgs/*; do
               bn=$(basename "$entry")
               [ -f "$entry/template" ] || continue
-              grep -q '^restricted=yes' "$entry/template" && continue
+              owner=$(basename "$(readlink -f "$entry")")
+              case " $ACTIVE_GROUPS " in
+                *" $owner "*) ;;
+                *) continue ;;
+              esac
+              grep -Eq '^restricted=("yes"|yes)([[:space:]]|#|$)' "$entry/template" && continue
               printf '%s\n' "$bn" >> /tmp/allowed-pkgs.txt
             done
 

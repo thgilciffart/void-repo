@@ -1,0 +1,31 @@
+# Template file for 'discord-ptb'
+pkgname=discord-ptb
+version=1.0.237
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core ca-certificates dbus desktop-file-utils
+ eudev-libudev gtk+3 hicolor-icon-theme libatomic libdrm libnotify libpipewire
+ libva libxcb libxkbcommon libxkbcommon-x11 libXScrnSaver mesa nspr nss
+ xdg-utils"
+short_desc="Official Discord PTB desktop client (local build only)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="custom:Proprietary"
+homepage="https://discord.com"
+distfiles="https://ptb.dl2.discordapp.net/distro/app/ptb/linux/x64/${version}/DiscordPTB.deb>discord-ptb-${version}.deb"
+checksum=1302e9847669aed0fa93a6c4d158890df0c41413027847805090c31db36a0efe
+restricted=yes
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy usr /
+	vlicense "usr/share/doc/${pkgname}/copyright" LICENSE
+	vinstall "usr/share/${pkgname}/discord.png" 644 \
+		usr/share/icons/hicolor/256x256/apps "${pkgname}.png"
+	rm -rf "${DESTDIR}/usr/share/doc" \
+		"${DESTDIR}/usr/share/lintian" \
+		"${DESTDIR}/usr/share/${pkgname}/postinst.sh"
+}

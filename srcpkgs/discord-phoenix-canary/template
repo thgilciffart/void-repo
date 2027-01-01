@@ -1,0 +1,50 @@
+# Template file for 'discord-phoenix-canary'
+pkgname=discord-phoenix-canary
+version=2.0.102350
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+hostmakedepends="brotli tar"
+depends="alsa-lib at-spi2-core ca-certificates dbus desktop-file-utils
+ eudev-libudev expat fontconfig gtk+3 libcups libdrm libnotify libpipewire
+ libpulseaudio libva libxcb libxkbcommon libxkbcommon-x11 mesa nspr nss
+ vulkan-loader wayland xdg-utils"
+short_desc="Official Discord Phoenix Canary native desktop client (local build only)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="custom:Proprietary"
+homepage="https://discord.com"
+distfiles="https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/${version}/full.distro>discord-phoenix-canary-${version}.distro"
+checksum=f11b55ab13b85b555aa00aa56b6a0c7832b5f6b0e07bee34272a21d631168d03
+skip_extraction="discord-phoenix-canary-${version}.distro"
+restricted=yes
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_extract() {
+	brotli -dc "${XBPS_SRCDISTDIR}/${pkgname}-${version}/${pkgname}-${version}.distro" | tar -xf -
+}
+
+do_install() {
+	vmkdir "opt/${pkgname}"
+	vcopy "files/*" "opt/${pkgname}"
+	vmkdir usr/bin
+	ln -s "/opt/${pkgname}/bin/discord-phoenix" "${DESTDIR}/usr/bin/${pkgname}"
+	vmkdir usr/share/applications
+	cat > "${DESTDIR}/usr/share/applications/${pkgname}.desktop" <<-'EOF'
+	[Desktop Entry]
+	Name=Discord Phoenix Canary
+	Comment=Official next-generation native Discord desktop client (Canary)
+	GenericName=Internet Messenger
+	Exec=/usr/bin/discord-phoenix-canary %U
+	Icon=discord
+	Terminal=false
+	Type=Application
+	Categories=Network;InstantMessaging;
+	MimeType=x-scheme-handler/discord;
+	StartupWMClass=discord-phoenix-canary
+	EOF
+	chmod 644 "${DESTDIR}/usr/share/applications/${pkgname}.desktop"
+	vlicense files/share/doc/discord-phoenix/ThirdPartyNotices.html
+}

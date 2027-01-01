@@ -1,0 +1,28 @@
+# Template file for 'vesktop'
+pkgname=vesktop
+version=1.7.3
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core dbus desktop-file-utils eudev-libudev gtk+3
+ hicolor-icon-theme libcups libdrm libnotify libsecret libuuid libxkbcommon
+ libXScrnSaver libXtst mesa nspr nss xdg-utils"
+short_desc="Custom Discord desktop app powered by Vencord"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="GPL-3.0-only"
+homepage="https://github.com/Vencord/Vesktop"
+distfiles="https://github.com/Vencord/Vesktop/releases/download/v${version}/vesktop_${version}_amd64.deb"
+checksum=10f644c5c2a1ee2532d0b6ddfdeadaaabf4f7c53936876e07c56f4ed22329dbc
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy opt /
+	vcopy usr /
+	rm -rf "${DESTDIR}/usr/share/doc/vesktop"
+	vmkdir usr/bin
+	ln -s /opt/Vesktop/vesktop "${DESTDIR}/usr/bin/vesktop"
+	vlicense opt/Vesktop/LICENSE.electron.txt
+}

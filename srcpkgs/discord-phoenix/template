@@ -1,28 +1,50 @@
 # Template file for 'discord-phoenix'
 pkgname=discord-phoenix
-version=0.1.0.beta.3.3
+version=2.0.102204
 revision=1
-_tag="v0.1.0-beta.3.3"
-_deb_ver="0.1.0.beta.3.3"
 archs="x86_64"
 create_wrksrc=yes
-depends="alsa-lib ca-certificates desktop-file-utils fontconfig
- hicolor-icon-theme libxcb libxkbcommon libxkbcommon-x11 openssl opus
+hostmakedepends="brotli tar"
+depends="alsa-lib at-spi2-core ca-certificates dbus desktop-file-utils
+ eudev-libudev expat fontconfig gtk+3 libcups libdrm libnotify libpipewire
+ libpulseaudio libva libxcb libxkbcommon libxkbcommon-x11 mesa nspr nss
  vulkan-loader wayland xdg-utils"
-short_desc="Unofficial native Discord client written in Rust with GPUI"
+short_desc="Official Discord Phoenix native desktop client (local build only)"
 maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
-license="Apache-2.0, MIT"
-homepage="https://github.com/RoxasYTB/project-phoenix"
-distfiles="https://github.com/RoxasYTB/project-phoenix/releases/download/${_tag}/discord-phoenix_${_deb_ver}_amd64.deb"
-checksum=01b7db77ebb523f010fe6c14cbc9aaff26bfd18d99ddf14f45c263889a6b4038
+license="custom:Proprietary"
+homepage="https://discord.com"
+distfiles="https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/${version}/full.distro>discord-phoenix-${version}.distro"
+checksum=5c07dec9a82f8b5510b1d90e95fb71ce053b2c0067a0a7b23f3b4768f601a46b
+skip_extraction="discord-phoenix-${version}.distro"
+restricted=yes
 noshlibprovides=yes
 noverifyrdeps=yes
 nostrip=yes
 nopie=yes
 
+do_extract() {
+	brotli -dc "${XBPS_SRCDISTDIR}/${pkgname}-${version}/${pkgname}-${version}.distro" | tar -xf -
+}
+
 do_install() {
-	vcopy usr /
-	vlicense usr/share/doc/discord-phoenix/LICENSE-APACHE
-	vlicense usr/share/doc/discord-phoenix/LICENSE-MIT
-	rm -rf "${DESTDIR}/usr/share/doc"
+	vmkdir "opt/${pkgname}"
+	vcopy "files/*" "opt/${pkgname}"
+	vmkdir usr/bin
+	ln -s "/opt/${pkgname}/bin/discord-phoenix" "${DESTDIR}/usr/bin/${pkgname}"
+	vmkdir usr/share/applications
+	cat > "${DESTDIR}/usr/share/applications/${pkgname}.desktop" <<-'EOF'
+	[Desktop Entry]
+	Name=Discord Phoenix
+	Comment=Official next-generation native Discord desktop client
+	GenericName=Internet Messenger
+	Exec=/usr/bin/discord-phoenix %U
+	Icon=discord
+	Terminal=false
+	Type=Application
+	Categories=Network;InstantMessaging;
+	MimeType=x-scheme-handler/discord;
+	StartupWMClass=discord-phoenix
+	EOF
+	chmod 644 "${DESTDIR}/usr/share/applications/${pkgname}.desktop"
+	vlicense files/share/doc/discord-phoenix/ThirdPartyNotices.html
 }

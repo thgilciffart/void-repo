@@ -195,39 +195,70 @@ look_helium() {
 	echo "helium: $now -> $new"; changed=1
 }
 
-look_discord_phoenix() {
-	t=srcpkgs/discord-phoenix/template
+look_vesktop() {
+	t=srcpkgs/vesktop/template
 	[ -f "$t" ] || return 0
 	now=$(sed -n 's/^version=//p' "$t")
-	json=$(ask "RoxasYTB/project-phoenix/releases?per_page=20") || return 1
-	info=$(printf '%s' "$json" | python3 -c '
-import json, re, sys
-for rel in json.load(sys.stdin):
-    if rel.get("draft"):
-        continue
-    tag = rel.get("tag_name", "")
-    for a in rel.get("assets", []):
-        m = re.fullmatch(r"discord-phoenix_(.+)_amd64\.deb", a.get("name", ""))
-        if m and tag:
-            print(tag, m.group(1))
-            sys.exit(0)
-') || return 1
-	tag=${info%% *}
-	deb_ver=${info#* }
-	[ -n "$tag" ] && [ -n "$deb_ver" ] && [ "$tag" != "$info" ] || { echo "discord-phoenix: no release with amd64 .deb" >&2; return 1; }
-	case $tag in *[!0-9a-zA-Z._+-]*) echo "discord-phoenix: invalid tag \"$tag\"" >&2; return 1;; esac
-	case $deb_ver in *[!0-9a-zA-Z._+~-]*) echo "discord-phoenix: invalid deb version \"$deb_ver\"" >&2; return 1;; esac
-	new=$(printf '%s' "${tag#v}" | tr '-' '.')
-	case $new in ''|*[!0-9a-zA-Z.]*) echo "discord-phoenix: invalid version \"$new\"" >&2; return 1;; esac
-	if ! newer "$now" "$new"; then echo "discord-phoenix: $now is the newest"; return; fi
-	curl -fsSL -o /tmp/discord-phoenix.deb \
-		"https://github.com/RoxasYTB/project-phoenix/releases/download/${tag}/discord-phoenix_${deb_ver}_amd64.deb" \
-		|| { rm -f /tmp/discord-phoenix.deb; return 1; }
-	sum=$(sha256sum /tmp/discord-phoenix.deb | cut -d' ' -f1); rm -f /tmp/discord-phoenix.deb
-	valid_sha256 "$sum" || { echo "discord-phoenix: invalid sha256 \"$sum\"" >&2; return 1; }
-	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^_tag=.*/_tag=\"$tag\"/; s/^_deb_ver=.*/_deb_ver=\"$deb_ver\"/; s/^checksum=.*/checksum=$sum/" "$t"
-	echo "discord-phoenix: $now -> $new"; changed=1
+	new=$(ask "Vencord/Vesktop/releases/latest" \
+		| sed -n 's/^ *"tag_name": *"v\([0-9][0-9.]*\)".*/\1/p' | head -1)
+	case $new in ''|*[!0-9.]*) echo "vesktop: no version in \"$new\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "vesktop: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/vesktop.deb \
+		"https://github.com/Vencord/Vesktop/releases/download/v${new}/vesktop_${new}_amd64.deb" \
+		|| { rm -f /tmp/vesktop.deb; return 1; }
+	sum=$(sha256sum /tmp/vesktop.deb | cut -d' ' -f1); rm -f /tmp/vesktop.deb
+	valid_sha256 "$sum" || { echo "vesktop: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "vesktop: $now -> $new"; changed=1
 }
+
+look_discord_app() {
+	pkg=$1; ch=$2
+	t=srcpkgs/$pkg/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	url=$(curl -fsSI -o /dev/null -w '%{url_effective}' -L \
+		"https://discord.com/api/downloads/distributions/app/installers/latest?arch=x64&channel=${ch}&platform=linux&format=deb") || return 1
+	new=$(printf '%s\n' "$url" | sed -n 's|.*/linux/x64/\([0-9][0-9.]*\)/[^/?]*\.deb.*|\1|p')
+	case $new in ''|*[!0-9.]*) echo "$pkg: no version in \"$url\"" >&2; return 1;; esac
+	if ! newer "$now" "$new"; then echo "$pkg: $now is the newest"; return; fi
+	curl -fsSL -o "/tmp/$pkg.deb" "$url" || { rm -f "/tmp/$pkg.deb"; return 1; }
+	sum=$(sha256sum "/tmp/$pkg.deb" | cut -d' ' -f1); rm -f "/tmp/$pkg.deb"
+	valid_sha256 "$sum" || { echo "$pkg: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "$pkg: $now -> $new"; changed=1
+}
+
+look_discord() { look_discord_app discord stable; }
+look_discord_ptb() { look_discord_app discord-ptb ptb; }
+look_discord_canary() { look_discord_app discord-canary canary; }
+
+look_discord_phoenix_ch() {
+	pkg=$1; ch=$2
+	t=srcpkgs/$pkg/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	json=$(curl -fsSL "https://discord.com/api/updates/distributions/phoenix/manifests/latest?channel=${ch}&platform=linux&arch=x64") || return 1
+	info=$(printf '%s' "$json" | python3 -c '
+import json, sys
+full = json.load(sys.stdin)["full"]
+ver = ".".join(str(x) for x in full["host_version"])
+sha = full["package_sha256"].lower()
+print(ver, sha)
+') || return 1
+	new=${info%% *}
+	sum=${info#* }
+	[ -n "$new" ] && [ -n "$sum" ] && [ "$new" != "$info" ] || { echo "$pkg: missing version/sha256 in manifest" >&2; return 1; }
+	case $new in ''|*[!0-9.]*) echo "$pkg: no version in \"$new\"" >&2; return 1;; esac
+	valid_sha256 "$sum" || { echo "$pkg: invalid sha256 \"$sum\"" >&2; return 1; }
+	if ! newer "$now" "$new"; then echo "$pkg: $now is the newest"; return; fi
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "$pkg: $now -> $new"; changed=1
+}
+
+look_discord_phoenix() { look_discord_phoenix_ch discord-phoenix stable; }
+look_discord_phoenix_ptb() { look_discord_phoenix_ch discord-phoenix-ptb ptb; }
+look_discord_phoenix_canary() { look_discord_phoenix_ch discord-phoenix-canary canary; }
 
 look_ladybird() {
 	t=srcpkgs/ladybird/template
@@ -301,7 +332,13 @@ run_check look_maple_mono
 run_check look_t3_code
 run_check look_t3_code_nightly
 run_check look_cider
+run_check look_vesktop
+run_check look_discord
+run_check look_discord_ptb
+run_check look_discord_canary
 run_check look_discord_phoenix
+run_check look_discord_phoenix_ptb
+run_check look_discord_phoenix_canary
 run_check look_ladybird
 run_check look_elaris
 run_check look_brave

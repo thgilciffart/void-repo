@@ -1,0 +1,31 @@
+# Template file for 'discord'
+pkgname=discord
+version=1.0.177
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="alsa-lib at-spi2-core ca-certificates dbus desktop-file-utils
+ eudev-libudev gtk+3 hicolor-icon-theme libatomic libdrm libnotify libpipewire
+ libva libxcb libxkbcommon libxkbcommon-x11 libXScrnSaver mesa nspr nss
+ xdg-utils"
+short_desc="Official Discord desktop client (local build only)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="custom:Proprietary"
+homepage="https://discord.com"
+distfiles="https://stable.dl2.discordapp.net/distro/app/stable/linux/x64/${version}/Discord.deb>discord-${version}.deb"
+checksum=fa63dab2d34a6c45060930816adb97d32d224f6d02c0e3900231fa6352b60e71
+restricted=yes
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vcopy usr /
+	vlicense "usr/share/doc/${pkgname}/copyright" LICENSE
+	vinstall "usr/share/${pkgname}/discord.png" 644 \
+		usr/share/icons/hicolor/256x256/apps "${pkgname}.png"
+	rm -rf "${DESTDIR}/usr/share/doc" \
+		"${DESTDIR}/usr/share/lintian" \
+		"${DESTDIR}/usr/share/${pkgname}/postinst.sh"
+}

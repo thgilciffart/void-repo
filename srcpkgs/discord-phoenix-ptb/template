@@ -1,0 +1,50 @@
+# Template file for 'discord-phoenix-ptb'
+pkgname=discord-phoenix-ptb
+version=2.0.102199
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+hostmakedepends="brotli tar"
+depends="alsa-lib at-spi2-core ca-certificates dbus desktop-file-utils
+ eudev-libudev expat fontconfig gtk+3 libcups libdrm libnotify libpipewire
+ libpulseaudio libva libxcb libxkbcommon libxkbcommon-x11 mesa nspr nss
+ vulkan-loader wayland xdg-utils"
+short_desc="Official Discord Phoenix PTB native desktop client (local build only)"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="custom:Proprietary"
+homepage="https://discord.com"
+distfiles="https://ptb.dl2.discordapp.net/distro/phoenix/ptb/linux/x64/${version}/full.distro>discord-phoenix-ptb-${version}.distro"
+checksum=b28dfe095f2a66880903fbfdfdbdaa0a79eb1499ca88163ddacc79977df280d2
+skip_extraction="discord-phoenix-ptb-${version}.distro"
+restricted=yes
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_extract() {
+	brotli -dc "${XBPS_SRCDISTDIR}/${pkgname}-${version}/${pkgname}-${version}.distro" | tar -xf -
+}
+
+do_install() {
+	vmkdir "opt/${pkgname}"
+	vcopy "files/*" "opt/${pkgname}"
+	vmkdir usr/bin
+	ln -s "/opt/${pkgname}/bin/discord-phoenix" "${DESTDIR}/usr/bin/${pkgname}"
+	vmkdir usr/share/applications
+	cat > "${DESTDIR}/usr/share/applications/${pkgname}.desktop" <<-'EOF'
+	[Desktop Entry]
+	Name=Discord Phoenix PTB
+	Comment=Official next-generation native Discord desktop client (PTB)
+	GenericName=Internet Messenger
+	Exec=/usr/bin/discord-phoenix-ptb %U
+	Icon=discord
+	Terminal=false
+	Type=Application
+	Categories=Network;InstantMessaging;
+	MimeType=x-scheme-handler/discord;
+	StartupWMClass=discord-phoenix-ptb
+	EOF
+	chmod 644 "${DESTDIR}/usr/share/applications/${pkgname}.desktop"
+	vlicense files/share/doc/discord-phoenix/ThirdPartyNotices.html
+}
