@@ -1,6 +1,6 @@
 # Template file for 'font-maple-mono'
 pkgname=font-maple-mono
-version=8.0
+version=8.1
 revision=1
 archs="x86_64"
 create_wrksrc=yes
@@ -13,8 +13,8 @@ license="OFL-1.1"
 homepage="https://github.com/subframe7536/maple-font"
 distfiles="https://github.com/subframe7536/maple-font/releases/download/v${version}/MapleMono-TTF.zip>MapleMono-TTF-${version}.zip
  https://github.com/subframe7536/maple-font/releases/download/v${version}/MapleMono-NF.zip>MapleMono-NF-${version}.zip"
-checksum="2fe97fdbd4d98923c244fc50525275eb11b702255efdeb62bc717870bf96c60e
- 56bfc62d752d646960f1c4edab8d46a94206c9861ddf5f97a1e07179932e634f"
+checksum="8513d79025351263146c794f78704cc3f1e69ea3e5ead772ddeec3344a3b71d5
+ f7f043fc34cc4434931d504caddf9e7d08ab6d59317734f5231f22483cfc6384"
 skip_extraction="MapleMono-TTF-${version}.zip MapleMono-NF-${version}.zip"
 
 do_extract() {
