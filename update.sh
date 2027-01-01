@@ -53,8 +53,8 @@ look_ly() {
 	t=srcpkgs/ly/template
 	[ -f "$t" ] || return 0
 	now=$(sed -n 's/^version=//p' "$t")
-	new=$(curl -sS "https://codeberg.org/api/v1/repos/fairyglade/ly/releases?limit=10" \
-		| tr ',' '\n' | sed -n 's/.*"tag_name":"v\([0-9.]*\)".*/\1/p' | sort -V | tail -1)
+	new=$(git ls-remote --tags https://codeberg.org/fairyglade/ly.git \
+		| sed -n 's|.*refs/tags/v\([0-9.]*\)$|\1|p' | sort -V | tail -1)
 	case $new in ''|*[!0-9.]*) echo "ly: no version in \"$new\"" >&2; return 1;; esac
 	if ! newer "$now" "$new"; then echo "ly: $now is the newest"; return; fi
 	curl -fsSL -o /tmp/source.tar.gz "https://codeberg.org/fairyglade/ly/archive/v$new.tar.gz"
@@ -157,20 +157,21 @@ look_t3_code_nightly() {
 }
 
 changed=
-look netbird netbirdio/netbird
-look genoma AkusenArcade/Genoma
-look wallpix thgilciffart2/wallpix
-look macchina Macchina-CLI/macchina
-look_ly
-look_helium_loft
-look_bitwarden
-look_maple_mono
-look_t3_code
-look_t3_code_nightly
-look python3-proton-core ProtonVPN/python-proton-core
-look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
-look_proton_api_core
-look proton-vpn-daemon ProtonVPN/proton-vpn-daemon
-look proton-vpn-cli ProtonVPN/proton-vpn-cli
-look proton-vpn-gtk-app ProtonVPN/proton-vpn-gtk-app
+run_check() { "$@" || echo "warning: $* failed; keeping current version" >&2; }
+run_check look netbird netbirdio/netbird
+run_check look genoma AkusenArcade/Genoma
+run_check look wallpix thgilciffart2/wallpix
+run_check look macchina Macchina-CLI/macchina
+run_check look_ly
+run_check look_helium_loft
+run_check look_bitwarden
+run_check look_maple_mono
+run_check look_t3_code
+run_check look_t3_code_nightly
+run_check look python3-proton-core ProtonVPN/python-proton-core
+run_check look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
+run_check look_proton_api_core
+run_check look proton-vpn-daemon ProtonVPN/proton-vpn-daemon
+run_check look proton-vpn-cli ProtonVPN/proton-vpn-cli
+run_check look proton-vpn-gtk-app ProtonVPN/proton-vpn-gtk-app
 [ -z "$changed" ] || git ls-remote https://github.com/void-linux/void-packages HEAD | cut -f1 > void-packages
