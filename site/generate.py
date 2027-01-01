@@ -176,9 +176,9 @@ def package_row(pkg: dict) -> str:
         download = link(pkg["download_url"], pkg["size_human"])
     return f"""<tr data-status="{pkg['status']}">
   <td>{link('#pkg-' + name, name)}</td>
-  <td>{html.escape(pkg['version'])}</td>
-  <td class="arch">{html.escape(pkg['arch'])}</td>
+  <td class="version">{html.escape(pkg['version'])}</td>
   <td class="description">{html.escape(pkg['short_desc'])}</td>
+  <td class="arch">{html.escape(pkg['arch'])}</td>
   <td class="license">{html.escape(pkg['license'])}</td>
   <td class="download" data-size="{pkg['size']}">{download}</td>
 </tr>"""
@@ -199,7 +199,20 @@ def package_details(pkg: dict, names: set[str]) -> str:
 
         return ", ".join(dependency(item) for item in items)
 
-    field("Description", html.escape(pkg["short_desc"]))
+    if pkg["status"] == "published":
+        field("Download", link(pkg["download_url"], pkg["filename"]) + f" ({pkg['size_human']})")
+        field("Install", f"<code>sudo xbps-install -S {html.escape(name)}</code>")
+    else:
+        if pkg["restricted"]:
+            field("Availability", "Local build only (restricted)")
+        else:
+            field("Availability", "No binary in the latest release")
+        field("Build locally", f"<code>./xbps-src pkg {html.escape(name)}</code>"
+              ' &nbsp; <a href="#installation">Build instructions</a>')
+
+    for service in pkg["services"]:
+        field("Enable runit service", f"<code>sudo ln -s /etc/sv/{html.escape(service)} /var/service/</code>")
+
     field("Architecture", html.escape(pkg["arch"]))
     field("License", html.escape(pkg["license"]))
     if pkg["homepage"]:
@@ -216,23 +229,10 @@ def package_details(pkg: dict, names: set[str]) -> str:
     if pkg["makedepends"]:
         field("Build dependencies", dependencies(pkg["makedepends"]))
 
-    if pkg["status"] == "published":
-        field("Download", link(pkg["download_url"], pkg["filename"]) + f" ({pkg['size_human']})")
-        field("Install", f"<code>sudo xbps-install -S {html.escape(name)}</code>")
-    else:
-        if pkg["restricted"]:
-            field("Availability", "Local build only (restricted)")
-        else:
-            field("Availability", "No binary in the latest release")
-        field("Build locally", f"<code>./xbps-src pkg {html.escape(name)}</code>"
-              ' &nbsp; <a href="#installation">Build instructions</a>')
-
-    for service in pkg["services"]:
-        field("Enable runit service", f"<code>sudo ln -s /etc/sv/{html.escape(service)} /var/service/</code>")
-
     return f"""<article id="pkg-{html.escape(name)}">
-  <a href="#packages">All packages</a>
+  <a href="#packages">← All packages</a>
   <h1>{html.escape(name)} <span>{html.escape(pkg['version'])}</span></h1>
+  <p>{html.escape(pkg['short_desc'])}</p>
   <dl>{''.join(fields)}</dl>
 </article>"""
 

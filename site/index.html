@@ -8,109 +8,188 @@
 :root {
   color-scheme: light dark;
   --paper: #fff;
-  --ink: #222923;
-  --muted: #535f58;
-  --link: #166336;
-  --rule: #d8dfda;
-  --edge: #a5b6aa;
-  --heading: #e4ece5;
-  --stripe: #f6f8f6;
-  --hover: #edf4e7;
+  --ink: #1b2029;
+  --muted: #566171;
+  --accent: #15589e;
+  --rule: #e1e5ea;
+  --edge: #c9cfd7;
+  --control: #929ca9;
+  --heading: #f2f4f7;
+  --stripe: #fafbfc;
+  --hover: #edf3fb;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #1d201f;
-    --ink: #e4e7e5;
-    --muted: #bac1bd;
-    --link: #a0cfac;
-    --rule: #373d39;
-    --edge: #626e66;
-    --heading: #303933;
-    --stripe: #232725;
-    --hover: #303b34;
+    --paper: #151618;
+    --ink: #e5e7eb;
+    --muted: #abb1bb;
+    --accent: #8dbdf4;
+    --rule: #303237;
+    --edge: #42454b;
+    --control: #737983;
+    --heading: #232529;
+    --stripe: #191a1d;
+    --hover: #222c3a;
   }
 }
+
 * { box-sizing: border-box; }
-body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.45 Arial, Helvetica, sans-serif; }
-a { color: var(--link); text-decoration: none; }
-a:hover, a:focus-visible { text-decoration: underline; }
-:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-header { background: #254531; border-bottom: 4px solid #76a645; color: white; }
-nav, main, footer { width: 94%; max-width: 1190px; margin: auto; }
-nav, .brand, footer, .search, .heading { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; }
-nav { gap: 0 1.7em; min-height: 56px; }
-nav a { color: #fff; }
-.brand { font-size: 24px; font-weight: bold; gap: 9px; margin-right: auto; }
-.brand:hover { text-decoration: none; }
-main { margin-top: 24px; }
-.heading, footer { justify-content: space-between; }
-h1 { font-size: 24px; margin: 0; line-height: 1.3; }
-h1 span { font-size: .8em; font-weight: normal; }
-h2 { margin: 1.5em 0 .5em; font-size: 18px; }
-footer, .heading span, output { color: var(--muted); font-size: 13px; }
-.search { margin: 15px 0; gap: 8px; }
 [hidden] { display: none; }
-input, select, button { font: inherit; color: inherit; }
-input, select, .search button {
+body {
+  margin: 0;
   background: var(--paper);
-  border: 1px solid var(--edge);
-  border-radius: 0;
-  padding: 4px 7px;
-  height: 30px;
+  color: var(--ink);
+  font: 14px/1.5 "IBM Plex Sans", system-ui, sans-serif;
 }
-input { width: 25em; max-width: 100%; }
-select, button { cursor: pointer; }
-.search button { padding-inline: 14px; background: var(--stripe); }
-.search button:hover { background: var(--heading); }
-output { margin-left: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 14px; }
-th, td { text-align: left; padding: 5px 9px; border-bottom: 1px solid var(--rule); }
-th { background: var(--heading); border-block: 1px solid var(--edge); white-space: nowrap; }
-th button { background: none; border: 0; padding: 0; font-weight: bold; }
-th button:hover { text-decoration: underline; }
-[aria-sort=ascending] button::after { content: " ▲"; font-size: 10px; }
-[aria-sort=descending] button::after { content: " ▼"; font-size: 10px; }
+a { color: var(--accent); text-decoration: none; text-underline-offset: 3px; }
+a:hover, a:focus-visible { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+nav, main, footer { width: min(94%, 1240px); margin: auto; }
+header { border-bottom: 1px solid var(--edge); }
+nav, nav a, footer, .search, .heading { display: flex; align-items: center; }
+nav { gap: 26px; }
+nav a { height: 58px; color: var(--muted); font-weight: 500; }
+nav a:hover { color: var(--accent); text-decoration: none; }
+nav a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--accent); }
+.brand { gap: 8px; margin-right: 16px; color: var(--ink); font-size: 22px; font-weight: 650; letter-spacing: -.035em; }
+.brand svg { color: var(--accent); }
+.releases { margin-left: auto; }
+main { margin-top: 24px; }
+h1, h2 { margin: 0; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; }
+h1 { font-size: 26px; }
+h2 { margin-top: 26px; font-size: 19px; }
+.heading { flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+footer, .heading span, output, #empty { color: var(--muted); font-size: 13px; }
+footer { flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 16px 0 28px; }
+footer a + a { margin-left: 20px; }
+
+.search { flex-wrap: wrap; gap: 10px; margin: 18px 0 14px; }
+input, select, button { color: inherit; font: inherit; }
+button, select { cursor: pointer; }
+button { border: 0; padding: 0; background: none; }
+.search label { display: flex; align-items: center; position: relative; flex: 0 1 27em; }
+.search svg { stroke-width: 1.5; position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+input, select {
+  height: 34px;
+  border: 1px solid var(--control);
+  border-radius: 3px;
+  background: var(--paper);
+  padding: 4px 9px;
+}
+input { width: 100%; padding-left: 33px; }
+input::placeholder { color: var(--muted); opacity: 1; }
+select { padding-right: 1.2em; }
+.search button { padding: 5px 6px; color: var(--accent); }
+.search button:hover { text-decoration: underline; }
+output { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 14px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+th {
+  background: var(--heading);
+  border-block: 1px solid var(--edge);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+th button { width: 100%; text-align: inherit; }
+th button:hover { color: var(--accent); }
+[aria-sort] button::after {
+  content: "";
+  display: inline-block;
+  margin-left: 7px;
+  vertical-align: 3px;
+  border-inline: 4px solid transparent;
+  border-bottom: 5px solid var(--accent);
+}
+[aria-sort=descending] button::after { transform: rotate(180deg); }
 tbody tr:nth-child(even of :not([hidden])) { background: var(--stripe); }
-tbody tr:hover { background: var(--hover); }
-td:first-child { font-weight: bold; }
-td:not(.description) { white-space: nowrap; }
-.download { text-align: right; font-variant-numeric: tabular-nums; }
-td.download, .arch:not(th) { color: var(--muted); }
-footer { border-top: 1px solid var(--edge); padding: 12px 0 24px; margin-top: 24px; }
-footer a + a { margin-left: 1.25em; }
+tbody tr:hover, tbody tr:focus-within { background: var(--hover); }
+tbody tr:last-child td { border-color: var(--edge); }
+td { overflow-wrap: anywhere; }
+td:first-child { font-weight: 600; }
+td.version, td.arch, .download a { font: 12.5px/1.5 var(--mono); }
+td.download, td.arch, td.license { color: var(--muted); }
+td.download, td.license { font-size: 13px; }
+.download { text-align: right; white-space: nowrap; }
+th:first-child { width: 19%; }
+th.version { width: 16%; }
+th.arch { width: 6%; }
+th.license { width: 11%; }
+th.download { width: 9%; }
 
 /* Each package and the installation guide have a permanent fragment URL. */
 article:not(:target), article:target ~ #packages { display: none; }
-article, #packages { scroll-margin-top: 120px; }
+article, #packages { scroll-margin-top: 160px; }
 article { overflow-wrap: anywhere; }
-article h1 { border-bottom: 1px solid var(--edge); padding-bottom: 6px; margin: 10px 0; }
-dl { display: grid; grid-template-columns: max-content 1fr; margin: 0; }
-dt, dd { margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--rule); }
-dt { font-weight: bold; background: var(--stripe); }
-code, pre { font: 13px/1.6 monospace; }
-pre { white-space: pre-wrap; border-left: 3px solid var(--edge); padding-left: 12px; }
-
-@media (max-width: 1050px) {
-  .arch, .license { display: none; }
-  td:not(.description) { white-space: normal; overflow-wrap: anywhere; }
+#installation { padding-bottom: 20px; border-bottom: 1px solid var(--edge); }
+article > a { font-size: 13px; display: inline-block; margin-bottom: 12px; }
+h1 span { font: 16px/1.4 var(--mono); color: var(--muted); letter-spacing: normal; margin-left: 6px; }
+p { margin: 8px 0; }
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  margin: 18px 0 0;
+  border-bottom: 1px solid var(--edge);
 }
-@media (max-width: 750px) {
+dt, dd { margin: 0; padding: 8px 12px; border-top: 1px solid var(--rule); }
+dt { font-weight: 600; background: var(--stripe); }
+dd { padding-left: 20px; }
+code, pre { font: 13px/1.6 var(--mono); }
+pre {
+  margin: 12px 0;
+  white-space: pre-wrap;
+  background: var(--heading);
+  border-left: 2px solid var(--edge);
+  padding: 9px 14px;
+}
+#installation p { max-width: 86ch; }
+#installation pre { max-width: 96ch; }
+
+@media (max-width: 1220px) {
+  .arch { display: none; }
+  th:first-child { width: 21%; }
+  th.version { width: 18%; }
+  th.license { width: 13%; }
+}
+@media (max-width: 1059px) {
+  .license { display: none; }
+  th:first-child { width: 24%; }
+  th.version { width: 21%; }
+}
+@media (min-width: 801px) {
+  td.version { white-space: nowrap; }
+}
+@media (max-width: 800px) {
   .description { display: none; }
-  .heading { gap: 4px 12px; }
-  input { flex: 1 1 100%; }
-  nav { gap: 0 14px; font-size: 13px; }
-  .brand { font-size: 20px; }
+  th:first-child { width: 43%; }
+  th.version { width: auto; }
+  th.download { width: 27%; }
+  nav { gap: 16px; }
+  .brand { margin-right: 0; }
+  .search label { flex: 1 1 210px; }
   dt { padding-left: 0; background: none; }
   dt, dd { padding-right: 4px; }
   dl { grid-template-columns: 32% 1fr; }
 }
-@media (max-width: 480px) {
-  .brand { flex-basis: 100%; margin: 8px 0; }
-  nav { padding-bottom: 9px; }
-  th, td { padding: 6px 4px; }
-  th:first-child { width: 45%; }
-  .download { width: 28%; }
-  main { margin-top: 16px; }
+@media (max-width: 600px) {
+  nav, main, footer { width: calc(100% - 28px); }
+  nav { flex-wrap: wrap; gap: 0 14px; font-size: 13px; }
+  nav a { height: 36px; }
+  .brand { flex-basis: 100%; font-size: 20px; height: 42px; padding-top: 6px; }
+  main { margin-top: 18px; }
+  h1 { font-size: 23px; }
+  .search { margin: 14px 0 10px; gap: 8px; }
+  .search label { flex-basis: 100%; }
+  input { font-size: 16px; }
+  th, td { padding: 7px 5px; font-size: 13px; }
+  td.version, .download a { font-size: 12px; }
+  dt, dd { padding: 6px 4px 6px 0; }
+  dd { padding-left: 8px; }
+  pre { padding: 8px 10px; }
+  code, pre { font-size: 12px; }
+  .fingerprint { display: block; }
 }
 </style>
 </head>
@@ -118,14 +197,14 @@ pre { white-space: pre-wrap; border-left: 3px solid var(--edge); padding-left: 1
 <header>
   <nav aria-label="Main">
     <a class="brand" href="#packages">
-      <svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <svg width="24" height="26" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M15 2 28 9v14l-13 7-13-7V9zM2 9l13 7 13-7M15 16v14M8.5 5.5l13 7"/>
       </svg>
       $title
     </a>
     <a href="#packages">Packages</a>
     <a href="#installation">Installation</a>
-    <a href="$repo/releases">Releases</a>
+    <a class="releases" href="$repo/releases">Releases</a>
     <a href="$repo">GitHub</a>
   </nav>
 </header>
@@ -134,10 +213,11 @@ pre { white-space: pre-wrap; border-left: 3px solid var(--edge); padding-left: 1
     <h1>Installation</h1>
     <p>This unofficial repository provides signed XBPS packages for Void Linux on x86_64 (glibc).</p>
     <h2>Configure XBPS</h2>
-    <pre>echo 'repository=$repository' | sudo tee /etc/xbps.d/20-void-repo.conf</pre>
+    <pre>echo 'repository=$repository' |
+  sudo tee /etc/xbps.d/20-void-repo.conf</pre>
     <p>Sync the repository and check the signing key fingerprint when XBPS asks to import it.</p>
     <pre>sudo xbps-install -S</pre>
-    <p>Key fingerprint: <code>$fingerprint</code></p>
+    <p>Key fingerprint: <code class="fingerprint">$fingerprint</code></p>
     <p>Install a <a href="#packages">published package</a> by name.</p>
     <pre>sudo xbps-install &lt;package&gt;</pre>
     <h2>Local builds</h2>
@@ -155,8 +235,13 @@ sudo xbps-install --repository=hostdir/binpkgs &lt;package&gt;</pre>
       <span>Unofficial Void Linux repository for x86_64 (glibc)</span>
     </div>
     <div class="search" role="search" hidden>
-      <label for="q">Search</label>
-      <input type="search" id="q" name="q" placeholder="Package name or description" spellcheck="false">
+      <label>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="6.5" cy="6.5" r="5"/>
+          <path d="m10.5 10.5 4 4"/>
+        </svg>
+        <input type="search" id="q" name="q" aria-label="Search packages" placeholder="Search by name or description" spellcheck="false">
+      </label>
       <select aria-label="Availability" id="availability">
         <option value="">All packages</option>
         <option value="published">Published</option>
@@ -170,9 +255,9 @@ sudo xbps-install --repository=hostdir/binpkgs &lt;package&gt;</pre>
       <thead>
         <tr>
           <th scope="col">Name</th>
-          <th scope="col">Version</th>
-          <th scope="col" class="arch">Arch</th>
+          <th scope="col" class="version">Version</th>
           <th scope="col" class="description">Description</th>
+          <th scope="col" class="arch">Arch</th>
           <th scope="col" class="license">License</th>
           <th scope="col" class="download">Download</th>
         </tr>
@@ -252,12 +337,17 @@ document.addEventListener("keydown", event => {
 filter();
 
 const siteTitle = document.querySelector(".brand").textContent.trim();
-function updateTitle() {
+function updateNavigation() {
+  const active = location.hash === "#installation" ? "#installation" : "#packages";
+  for (const anchor of document.querySelectorAll('nav a[href^="#"]:not(.brand)')) {
+    if (anchor.hash === active) anchor.setAttribute("aria-current", "location");
+    else anchor.removeAttribute("aria-current");
+  }
   const heading = document.querySelector("article:target h1") || document.querySelector("#packages h1");
   document.title = heading.textContent + " – " + siteTitle;
 }
-window.addEventListener("hashchange", updateTitle);
-updateTitle();
+window.addEventListener("hashchange", updateNavigation);
+updateNavigation();
 </script>
 </body>
 </html>
