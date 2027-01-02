@@ -1,8 +1,8 @@
 # Template file for 't3-code-nightly'
 pkgname=t3-code-nightly
-version=0.1.19.20270101.7146
+version=0.1.19.20270102.7171
 revision=1
-_ver="0.1.19-nightly.20270101.7146"
+_ver="0.1.19-nightly.20270102.7171"
 archs="x86_64"
 conflicts="t3-code>=0"
 create_wrksrc=yes
@@ -13,7 +13,7 @@ maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="MIT"
 homepage="https://t3.codes"
 distfiles="https://github.com/pingdotgg/t3code/releases/download/v${_ver}/T3-Code-${_ver}-amd64.deb"
-checksum=ba26fc7c911ba92532b7c37c1749d73d088e5515e8dadc614a187f6d86795628
+checksum=e5c672e9d976554a39f82ed3d5aa3aea711f20d7a49d34a8cd939759bfd8dfec
 noshlibprovides=yes
 noverifyrdeps=yes
 nostrip=yes

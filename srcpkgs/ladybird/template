@@ -1,6 +1,6 @@
 # Template file for 'ladybird'
 pkgname=ladybird
-version=2026.53.1
+version=2026.53.2
 revision=1
 archs="x86_64"
 create_wrksrc=yes
@@ -13,7 +13,7 @@ maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="BSD-2-Clause"
 homepage="https://ladybird.org"
 distfiles="https://download.ladybird.org/linux/${version}/ladybird-${version}-Linux-x86_64.AppImage"
-checksum=d2ed57842f116037c9009bb205bc0153a6bb4aa241362e04ce22238d80bbab1e
+checksum=b0ff9d7691593f64b8baafcc07fbd54785b4a34a3a8524af174a426c80c3255f
 skip_extraction="ladybird-${version}-Linux-x86_64.AppImage"
 noshlibprovides=yes
 noverifyrdeps=yes
