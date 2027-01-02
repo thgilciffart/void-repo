@@ -149,6 +149,21 @@ look_stix_two() {
 	echo "font-stix-two: $now -> $new"; changed=1
 }
 
+look_paper_mono() {
+	t=srcpkgs/font-paper-mono/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(latest_tag paper-design/paper-mono)
+	if ! newer "$now" "$new"; then echo "font-paper-mono: $now is the newest"; return; fi
+	curl -fsSL -o /tmp/paper-mono.zip \
+		"https://github.com/paper-design/paper-mono/releases/download/v${new}/paper-mono-v${new}.zip" \
+		|| { rm -f /tmp/paper-mono.zip; return 1; }
+	sum=$(sha256sum /tmp/paper-mono.zip | cut -d' ' -f1); rm -f /tmp/paper-mono.zip
+	valid_sha256 "$sum" || { echo "font-paper-mono: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "font-paper-mono: $now -> $new"; changed=1
+}
+
 look_t3_code() {
 	t=srcpkgs/t3-code/template
 	[ -f "$t" ] || return 0
@@ -347,6 +362,7 @@ run_check look_helium_loft
 run_check look_helium
 run_check look_bitwarden
 run_check look_maple_mono
+run_check look_paper_mono
 run_check look_stix_two
 run_check look_t3_code
 run_check look_t3_code_nightly

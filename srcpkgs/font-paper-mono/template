@@ -1,0 +1,20 @@
+# Template file for 'font-paper-mono'
+pkgname=font-paper-mono
+version=1.000
+revision=1
+archs="x86_64"
+wrksrc="paper-mono-v${version}"
+depends="font-util"
+font_dirs="/usr/share/fonts/TTF"
+short_desc="Open-source monospace font by Paper Design"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="OFL-1.1"
+homepage="https://paper.design/mono"
+distfiles="https://github.com/paper-design/paper-mono/releases/download/v${version}/paper-mono-v${version}.zip"
+checksum=8642652985dc87bf4cfd07c89942899e611c3c774fc25284c0dd4fe86a993a13
+
+do_install() {
+	vmkdir usr/share/fonts/TTF
+	vcopy "fonts/ttf/*.ttf" usr/share/fonts/TTF
+	vlicense OFL.txt
+}

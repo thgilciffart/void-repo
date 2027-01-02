@@ -89,6 +89,7 @@ jobs:
           t3-code|t3-code|ubuntu-latest
           t3-code-nightly|t3-code-nightly|ubuntu-latest
           font-maple-mono|font-maple-mono|ubuntu-latest
+          font-paper-mono|font-paper-mono|ubuntu-latest
           font-stix-two|font-stix-two|ubuntu-latest
           font-tex-gyre-math|font-tex-gyre-math|ubuntu-latest
           vesktop|vesktop|ubuntu-latest
