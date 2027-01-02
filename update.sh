@@ -350,6 +350,19 @@ look_brave_pkg() {
 look_brave() { look_brave_pkg brave brave-browser; }
 look_brave_origin() { look_brave_pkg brave-origin brave-origin; }
 
+look_enquadre() {
+	t=srcpkgs/enquadre/template
+	[ -f "$t" ] || return 0
+	now=$(sed -n 's/^version=//p' "$t")
+	new=$(latest_tag Microck/enquadre)
+	if ! newer "$now" "$new"; then echo "enquadre: $now is the newest"; return; fi
+	raw=$(curl -fsSL "https://github.com/Microck/enquadre/releases/download/v${new}/SHA256SUMS.txt") || return 1
+	sum=$(printf '%s\n' "$raw" | awk -v f="enquadre-${new}-linux-amd64.tar.xz" '$2 == f { print tolower($1); exit }')
+	valid_sha256 "$sum" || { echo "enquadre: invalid sha256 \"$sum\"" >&2; return 1; }
+	sed -i "s/^version=.*/version=$new/; s/^revision=.*/revision=1/; s/^checksum=.*/checksum=$sum/" "$t"
+	echo "enquadre: $now -> $new"; changed=1
+}
+
 changed=
 run_check() { "$@" || echo "warning: $* failed; keeping current version" >&2; }
 run_check look netbird netbirdio/netbird
@@ -378,6 +391,7 @@ run_check look_ladybird
 run_check look_elaris
 run_check look_brave
 run_check look_brave_origin
+run_check look_enquadre
 run_check look python3-proton-core ProtonVPN/python-proton-core
 run_check look python3-proton-keyring-linux ProtonVPN/python-proton-keyring-linux
 run_check look_proton_api_core

@@ -1,0 +1,26 @@
+# Template file for 'enquadre'
+pkgname=enquadre
+version=0.1.23
+revision=1
+archs="x86_64"
+wrksrc="enquadre-${version}-linux-amd64"
+depends="desktop-file-utils hicolor-icon-theme libxcb libxkbcommon libxkbcommon-x11 wayland"
+short_desc="Fast, lightweight offline screenshot and annotation tool"
+maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
+license="AGPL-3.0-or-later"
+homepage="https://enquadre.micr.dev"
+distfiles="https://github.com/Microck/enquadre/releases/download/v${version}/enquadre-${version}-linux-amd64.tar.xz"
+checksum=7fb0fd67ce76524220e389f77cb4a1c9cc276d26caf94c04be07aca6328b5dd1
+noshlibprovides=yes
+noverifyrdeps=yes
+nostrip=yes
+nopie=yes
+
+do_install() {
+	vbin Enquadre enquadre
+	ln -s enquadre "${DESTDIR}/usr/bin/Enquadre"
+	vinstall share/applications/dev.micr.enquadre.desktop 644 usr/share/applications
+	vinstall share/metainfo/dev.micr.enquadre.metainfo.xml 644 usr/share/metainfo
+	vinstall share/icons/hicolor/256x256/apps/dev.micr.enquadre.png 644 usr/share/icons/hicolor/256x256/apps
+	vlicense LICENSE
+}
