@@ -1,6 +1,6 @@
 # Template file for 'discord-phoenix-canary'
 pkgname=discord-phoenix-canary
-version=2.0.102364
+version=2.0.102365
 revision=1
 archs="x86_64"
 create_wrksrc=yes
@@ -14,7 +14,7 @@ maintainer="thgilciffart <73938431+thgilciffart@users.noreply.github.com>"
 license="custom:Proprietary"
 homepage="https://discord.com"
 distfiles="https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/${version}/full.distro>discord-phoenix-canary-${version}.distro"
-checksum=759046d9f53c85eac11254805da0455d0216f2c3d5fac2d2b85eab7f454bbee4
+checksum=305efb04ca6be99341d00f5f512ee0662b69c355170930d57c613b1b471d5749
 skip_extraction="discord-phoenix-canary-${version}.distro"
 restricted=yes
 noshlibprovides=yes
